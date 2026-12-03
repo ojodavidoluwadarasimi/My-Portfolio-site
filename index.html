@@ -391,15 +391,15 @@
       <div class="pay-head"><div><p class="mono acc">Your plan</p><h3 id="pay-plan"></h3></div><button class="btn g" type="button" id="pay-close">Change plan</button></div>
       <div class="tabs" role="tablist" aria-label="Payment method">
         <button type="button" role="tab" id="t-card" aria-selected="true" aria-controls="p-card">Bank transfer</button>
-        <button type="button" role="tab" id="t-ngn" aria-selected="false" aria-controls="p-ngn" tabindex="-1">Naira</button>
         <button type="button" role="tab" id="t-crypto" aria-selected="false" aria-controls="p-crypto" tabindex="-1">Crypto</button>
       </div>
       <div class="pane" id="p-card" role="tabpanel" aria-labelledby="t-card">
-        <p>Pay by bank transfer in US dollars, euros or pounds. Pick a currency to see the account details for it.</p>
+        <p>Pay by bank transfer in US dollars, euros, pounds or naira. Pick a currency to see the account details for it.</p>
         <div class="cur" role="group" aria-label="Currency">
           <button type="button" data-cur="USD" aria-pressed="true">USD</button>
           <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
           <button type="button" data-cur="GBP" aria-pressed="false">GBP</button>
+          <button type="button" data-cur="NGN" aria-pressed="false">NGN (₦)</button>
         </div>
         <p class="amt" id="amt-bank"></p>
         <p class="rate" id="rate-bank"></p>
@@ -407,13 +407,8 @@
         <button class="btn p" type="button" id="bank-show">Show bank details</button>
         <p class="rate" id="bank-msg" role="status" aria-live="polite"></p>
         <ul class="wallets" id="bank-fields"></ul>
+        <a class="btn p" id="go-ngn" href="#" target="_blank" rel="noopener noreferrer" hidden>Pay with card or USSD in naira</a>
         <a class="btn g" id="go-bank" href="#" target="_blank" rel="noopener noreferrer" hidden>Send payment confirmation on WhatsApp</a>
-      </div>
-      <div class="pane" id="p-ngn" role="tabpanel" aria-labelledby="t-ngn" hidden>
-        <p>Pay in naira by bank transfer, card or USSD.</p>
-        <p class="amt" id="amt-ngn"></p>
-        <p class="rate" id="rate"></p>
-        <a class="btn p" id="go-ngn" href="#" target="_blank" rel="noopener noreferrer">Pay in naira</a>
       </div>
       <div class="pane" id="p-crypto" role="tabpanel" aria-labelledby="t-crypto" hidden>
         <p>Send the amount in USDT or USDC. Use the <b>exact network</b> shown, or the funds will be lost. After sending, message me the transaction ID.</p>
