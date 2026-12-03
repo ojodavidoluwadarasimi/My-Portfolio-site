@@ -25,6 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js','ld-on');setTimeout(function(){document.documentElement.classList.remove('ld-on')},15000)</script>
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <script src="js/dm.js"></script>
 <link rel="stylesheet" href="css/identity.css">
 <link rel="stylesheet" href="css/style.css">
@@ -32,6 +33,7 @@
 <link rel="stylesheet" href="css/capabilities.css">
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/pricing.css">
+<link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 <div id="ld" role="status" aria-live="polite" aria-label="Loading">
@@ -47,7 +49,7 @@
 
 <header class="top">
   <a class="brand" href="#home" aria-label="Ojo David Oluwadarasimi, back to top"><img class="brand-logo" src="assets/identity-logo.webp" width="44" height="44" alt="" decoding="async"><span class="brand-name"><b>OJO DAVID</b> <span>Oluwadarasimi</span></span></a>
-  <button class="burger" id="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="menu"><span class="burger-in"><span></span><span></span></span></button>
+  <span class="top-r"><button class="theme" id="theme" type="button" aria-label="Switch to light mode" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.7 6.7 0 0 0 9.8 9.8Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="burger" id="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="menu"><span class="burger-in"><span></span><span></span></span></button></span>
 </header>
 
 <nav class="menu" id="menu" aria-label="Site navigation">
@@ -387,7 +389,7 @@
     </div>
     <p class="plan-note rv">Prices are starting prices. Extra pages or special features are quoted separately before you pay. Naira amounts are estimates from a live exchange rate; the final amount is shown at checkout.</p>
 
-    <div class="pay" id="pay" hidden>
+    <div class="paybox" id="pay" hidden>
       <div class="pay-head"><div><p class="mono acc">Your plan</p><h3 id="pay-plan"></h3></div><button class="btn g" type="button" id="pay-close">Change plan</button></div>
       <div class="tabs" role="tablist" aria-label="Payment method">
         <button type="button" role="tab" id="t-card" aria-selected="true" aria-controls="p-card">Bank transfer</button>
@@ -407,7 +409,6 @@
         <button class="btn p" type="button" id="bank-show">Show bank details</button>
         <p class="rate" id="bank-msg" role="status" aria-live="polite"></p>
         <ul class="wallets" id="bank-fields"></ul>
-        <a class="btn p" id="go-ngn" href="#" target="_blank" rel="noopener noreferrer" hidden>Pay with card or USSD in naira</a>
         <a class="btn g" id="go-bank" href="#" target="_blank" rel="noopener noreferrer" hidden>Send payment confirmation on WhatsApp</a>
       </div>
       <div class="pane" id="p-crypto" role="tabpanel" aria-labelledby="t-crypto" hidden>
@@ -470,5 +471,6 @@
 <script src="js/notebook.js" defer></script>
 <script src="js/github.js" defer></script>
 <script src="js/pricing.js" defer></script>
+<script src="js/theme.js" defer></script>
 </body>
 </html>
