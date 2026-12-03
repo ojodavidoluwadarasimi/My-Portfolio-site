@@ -7,8 +7,6 @@ var d=document;
 ---------------------------------------------------------------- */
 var CONFIG={
   whatsapp:'2348168001035',
-  /* Paystack naira links, one per plan. Bank details are NOT here: they come from the host's BANK_DETAILS variable. */
-  ngnLinks:{portfolio:'',educational:'',ecommerce:''},
   /* Wallet addresses. Network must match exactly. */
   wallets:[
     {label:'USDC on BEP20 (BNB Smart Chain)',address:'0x33b9cf55eB2F3C97D27b86AbF22F41C6642998ff'},
@@ -91,8 +89,6 @@ function bankAmt(){
   var el=d.getElementById('amt-bank'),note=d.getElementById('rate-bank');
   if(!cur)return;
   if(bankCur==='USD'){el.textContent=fmtUsd(cur.usd)+' USD';note.textContent='';return}
-  var gn=d.getElementById('go-ngn');
-  if(bankCur==='NGN'&&CONFIG.ngnLinks[cur.key]){gn.href=CONFIG.ngnLinks[cur.key];gn.hidden=false}else gn.hidden=true;
   if(bankCur==='NGN'){
     if(rate>0){el.textContent='\u2248 '+fmtNgn(cur.usd*rate)+' (estimate)';note.textContent='The price is '+fmtUsd(cur.usd)+'. '+rateNote+' Message me the exact amount you sent.'}
     else{el.textContent=fmtUsd(cur.usd)+' in naira';note.textContent='Message me for the exact naira amount.'}
