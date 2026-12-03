@@ -5,15 +5,15 @@
 .plan:hover{border-color:var(--acc)}
 .plan .price{font-family:var(--display);font-size:clamp(2rem,4vw,2.6rem);line-height:1.1;margin-top:14px}
 .plan .price span{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-right:6px}
-.plan .ngn{min-height:1.6em;margin-top:6px;color:var(--mute);font-size:.9rem}
+.plan .ngn{min-height:1.6em;margin-top:6px;color:var(--mute);font-size:1rem}
 .plan ul{list-style:none;margin:22px 0 28px;display:grid;gap:12px;flex:1}
-.plan li{position:relative;padding-left:22px;font-size:.93rem;color:var(--text)}
+.plan li{position:relative;padding-left:24px;font-size:1.05rem;line-height:1.5;color:var(--text)}
 .plan li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:1px;background:var(--acc)}
 .plan .btn{justify-content:center}
-.plan-note{margin-top:22px;color:var(--mute);font-size:.85rem;max-width:70ch}
+.plan-note{margin-top:22px;color:var(--mute);font-size:.98rem;max-width:70ch}
 
-.pay{margin-top:40px;padding:30px 28px;border:1px solid rgba(0,230,118,.35);border-radius:16px;background:rgba(255,255,255,.025);scroll-margin-top:90px}
-.pay[hidden],.pane[hidden]{display:none}
+.paybox{margin-top:40px;padding:30px 28px;border:1px solid rgba(0,230,118,.35);border-radius:16px;background:rgba(255,255,255,.025);scroll-margin-top:90px}
+.paybox[hidden],.pane[hidden]{display:none}
 .pay-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .pay-head h3{font-family:var(--display);font-size:clamp(1.3rem,3vw,1.8rem);margin-top:6px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 22px}
@@ -32,7 +32,7 @@
 .wallets button{justify-self:start;padding:8px 16px;border:1px solid var(--line-2);border-radius:999px;font-size:.8rem}
 .wallets button:hover{border-color:var(--acc);color:var(--acc)}
 
-@media (max-width:900px){.plans{grid-template-columns:1fr}.pay{padding:22px 18px}.plan{padding:24px 20px}}
+@media (max-width:900px){.plans{grid-template-columns:1fr}.paybox{padding:22px 18px}.plan{padding:24px 20px}}
 .cur{display:flex;gap:8px;margin:0 0 16px}
 .cur button{padding:9px 20px;border:1px solid var(--line-2);border-radius:999px;font-size:.85rem}
 .cur button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
