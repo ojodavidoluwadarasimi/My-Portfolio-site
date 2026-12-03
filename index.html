@@ -356,7 +356,7 @@
           <li>Hosting and domain connection</li>
           <li>2 rounds of revisions</li>
         </ul>
-        <button class="btn g" type="button" data-choose>Choose this plan</button>
+        <a class="btn g" href="checkout.html?plan=portfolio" data-choose>Choose this plan</a>
       </article>
       <article class="plan feat rv" data-plan="educational" data-usd="1200" data-name="Educational Website">
         <p class="mono">Educational website</p>
@@ -370,7 +370,7 @@
           <li>Student and parent contact options</li>
           <li>3 rounds of revisions</li>
         </ul>
-        <button class="btn p" type="button" data-choose>Choose this plan</button>
+        <a class="btn p" href="checkout.html?plan=educational" data-choose>Choose this plan</a>
       </article>
       <article class="plan rv" data-plan="ecommerce" data-usd="1600" data-name="E-commerce Website">
         <p class="mono">E-commerce website</p>
@@ -384,41 +384,12 @@
           <li>Admin area to add and edit products</li>
           <li>3 rounds of revisions</li>
         </ul>
-        <button class="btn g" type="button" data-choose>Choose this plan</button>
+        <a class="btn g" href="checkout.html?plan=ecommerce" data-choose>Choose this plan</a>
       </article>
     </div>
     <p class="plan-note rv">Prices are starting prices. Extra pages or special features are quoted separately before you pay. Naira amounts are estimates from a live exchange rate; the final amount is shown at checkout.</p>
 
-    <div class="paybox" id="pay" hidden>
-      <div class="pay-head"><div><p class="mono acc">Your plan</p><h3 id="pay-plan"></h3></div><button class="btn g" type="button" id="pay-close">Change plan</button></div>
-      <div class="tabs" role="tablist" aria-label="Payment method">
-        <button type="button" role="tab" id="t-card" aria-selected="true" aria-controls="p-card">Bank transfer</button>
-        <button type="button" role="tab" id="t-crypto" aria-selected="false" aria-controls="p-crypto" tabindex="-1">Crypto</button>
-      </div>
-      <div class="pane" id="p-card" role="tabpanel" aria-labelledby="t-card">
-        <p>Pay by bank transfer in US dollars, euros, pounds or naira. Pick a currency to see the account details for it.</p>
-        <div class="cur" role="group" aria-label="Currency">
-          <button type="button" data-cur="USD" aria-pressed="true">USD</button>
-          <button type="button" data-cur="EUR" aria-pressed="false">EUR</button>
-          <button type="button" data-cur="GBP" aria-pressed="false">GBP</button>
-          <button type="button" data-cur="NGN" aria-pressed="false">NGN (₦)</button>
-        </div>
-        <p class="amt" id="amt-bank"></p>
-        <p class="rate" id="rate-bank"></p>
-        <input class="hp" type="text" id="bank-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn p" type="button" id="bank-show">Show bank details</button>
-        <p class="rate" id="bank-msg" role="status" aria-live="polite"></p>
-        <ul class="wallets" id="bank-fields"></ul>
-        <a class="btn g" id="go-bank" href="#" target="_blank" rel="noopener noreferrer" hidden>Send payment confirmation on WhatsApp</a>
-      </div>
-      <div class="pane" id="p-crypto" role="tabpanel" aria-labelledby="t-crypto" hidden>
-        <p>Send the amount in USDT or USDC. Use the <b>exact network</b> shown, or the funds will be lost. After sending, message me the transaction ID.</p>
-        <p class="amt" id="amt-crypto"></p>
-        <ul class="wallets" id="wallets"></ul>
-        <a class="btn g" id="go-confirm" href="#" target="_blank" rel="noopener noreferrer">Send transaction ID on WhatsApp</a>
-      </div>
     </div>
-  </div>
 </section>
 
 <section id="contact">
