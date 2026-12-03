@@ -15,24 +15,37 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/identity-loader.webp" type="image/webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/portrait.webp" type="image/webp" imagesrcset="assets/portrait-sm.webp 600w, assets/portrait.webp 900w" imagesizes="(max-width:760px) 90vw, 55vw">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js','ld-on');setTimeout(function(){document.documentElement.classList.remove('ld-on')},15000)</script>
 <script src="js/dm.js"></script>
+<link rel="stylesheet" href="css/identity.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/capabilities.css">
 <link rel="stylesheet" href="css/motion.css">
 </head>
 <body>
+<div id="ld" role="status" aria-live="polite" aria-label="Loading">
+  <div class="ld-stage">
+    <div class="ld-card"><img src="assets/identity-loader.webp" width="480" height="480" alt="" decoding="async" fetchpriority="high"></div>
+    <svg class="ld-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="47.5"/><circle class="ar" cx="50" cy="50" r="47.5" pathLength="300"/></svg>
+  </div>
+  <p class="ld-hi">Hi...</p>
+</div>
+<script src="js/loader.js"></script>
 <div id="sp" aria-hidden="true"></div>
 <a class="sr" href="#main">Skip to content</a>
 
 <header class="top">
-  <a class="brand" href="#home" aria-label="Ojo David Oluwadarasimi, back to top">OD<i>.</i></a>
+  <a class="brand" href="#home" aria-label="Ojo David Oluwadarasimi, back to top"><img class="brand-logo" src="assets/identity-logo.webp" width="44" height="44" alt="" decoding="async"><span class="brand-name"><b>OJO DAVID</b> <span>Oluwadarasimi</span></span></a>
   <button class="burger" id="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="menu"><span class="burger-in"><span></span><span></span></span></button>
 </header>
 
@@ -81,12 +94,31 @@
       <h2 data-split><span class="ln"><span>Beyond</span></span><span class="ln"><span>the code.</span></span></h2>
     </div>
     <div class="about-body">
-      <p class="rv" id="about-lead">I'm Ojo David Oluwadarasimi, a developer driven by the desire to turn ideas into meaningful digital products. I enjoy creating things that people can interact with and find useful, from visually engaging websites and online stores to educational platforms and custom web applications.</p>
+      <h3 class="ab-h rv">Who I am</h3>
+      <p class="rv" id="about-lead">I'm Ojo David Oluwadarasimi, a developer who likes turning ideas into useful digital products. I enjoy solving engineering problems, working out how complex systems fit together, and getting a little better at the craft every week. Projects like ScoreWise CBT Portal and Kicks &amp; Cuffs are where I practise that on real needs.</p>
       <div class="about-more" id="about-more"><div class="am-in" id="typed">
-        <p data-type>My approach to development goes beyond making things look good. I enjoy understanding the problem behind an idea, figuring out how its different parts should work together and bringing the solution to life through code.</p>
-        <p data-type>I've explored this through projects like ScoreWise CBT Portal and Kicks &amp; Cuffs, where I've worked on building practical digital experiences that address real needs.</p>
-        <p data-type>Beyond web development, I'm particularly interested in artificial intelligence, systems engineering and quantitative development. I'm constantly learning, experimenting and challenging myself to understand technology at a deeper level.</p>
-        <p data-type>My goal is to grow into an engineer capable of designing and building reliable, intelligent and impactful systems.</p>
+        <h3 class="ab-h">My goal</h3>
+        <p data-type>I want to become an exceptional engineer, someone who can design, build, understand and optimize sophisticated software systems. I'm not there yet. I'm building toward it deliberately, one project at a time.</p>
+        <h3 class="ab-h">Three directions I'm working toward</h3>
+        <h4 class="ab-dir">Software Engineering</h4>
+        <p data-type>Learning to architect and build reliable software products, applications, backend services and scalable digital systems.</p>
+        <h4 class="ab-dir">Systems Engineering</h4>
+        <p data-type>I'm drawn to what happens beneath the surface of computing: operating systems, computer architecture, networking, distributed systems, concurrency, memory management and performance engineering.</p>
+        <h4 class="ab-dir">Quantitative Development</h4>
+        <p data-type>Building the mathematical, computational, algorithmic and programming foundations needed for sophisticated quantitative software and high performance financial systems.</p>
+        <h3 class="ab-h">What drives me</h3>
+        <ul class="ab-list">
+          <li>Building software that solves meaningful problems</li>
+          <li>Understanding how technology works internally</li>
+          <li>Exploring computer science fundamentals</li>
+          <li>Developing efficient algorithms</li>
+          <li>Learning advanced programming</li>
+          <li>Experimenting with new engineering concepts</li>
+          <li>Building increasingly complex systems</li>
+          <li>Turning ideas into working products</li>
+        </ul>
+        <h3 class="ab-h">Where I'm heading</h3>
+        <p data-type>I'm early on this path, and I'd rather say that plainly than dress it up. What I bring is curiosity, discipline and a serious commitment to engineering.</p>
       </div></div>
       <button class="btn g more" id="more" type="button" aria-expanded="false" aria-controls="about-more"><span class="lbl">Read more</span> <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
     </div>
@@ -325,7 +357,6 @@
 
 <footer>
   <div class="wrap">
-<p class="credit" id="car-credit" hidden>3D car: "Revuelto 3.0" by <a href="https://sketchfab.com/Lambo_SC04" target="_blank" rel="noopener noreferrer">SDC PERFORMANCE</a>, <a href="https://sketchfab.com/3d-models/revuelto-30tm-669d08892c9048e0897b053ab3f8e251" target="_blank" rel="noopener noreferrer">Sketchfab</a>, licensed <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Resized, compressed and recoloured.</p>
 
     <div class="foot">
       <div><b>Ojo David Oluwadarasimi</b><small>Exploring AI. Engineering systems. Building impact.</small></div>
@@ -344,7 +375,6 @@
 <script src="js/main.js" defer></script>
 <script src="js/bg.js" defer></script>
 <script src="js/typing.js" defer></script>
-<script src="js/vehicle.js" defer></script>
 <script src="js/motion.js" defer></script>
 <script src="js/data.js" defer></script>
 <script src="js/case-studies.js" defer></script>
