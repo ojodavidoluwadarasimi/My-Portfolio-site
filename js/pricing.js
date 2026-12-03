@@ -64,9 +64,6 @@ function fill(){
   d.getElementById('pay-plan').textContent=cur.name+' · '+fmtUsd(cur.usd);
   bankAmt();
   d.getElementById('amt-crypto').textContent=fmtUsd(cur.usd)+' in USDT or USDC';
-  d.getElementById('amt-ngn').textContent=rate?(fmtNgn(cur.usd*rate)+' (estimate)'):'Amount shown at checkout';
-  d.getElementById('rate').textContent=rateNote;
-  link(d.getElementById('go-ngn'),CONFIG.ngnLinks[cur.key],'Pay in naira');
   d.getElementById('go-confirm').href=wa('Hi, I chose the '+cur.name+' ('+fmtUsd(cur.usd)+') and paid in crypto. Transaction ID: ');
 }
 
@@ -89,11 +86,18 @@ CONFIG.wallets.forEach(function(w){
 
 
 /* bank transfer: details are fetched on demand, one currency at a time */
-var SYM={USD:'$',EUR:'\u20AC',GBP:'\u00A3'};
+var SYM={USD:'$',EUR:'\u20AC',GBP:'\u00A3',NGN:'\u20A6'};
 function bankAmt(){
   var el=d.getElementById('amt-bank'),note=d.getElementById('rate-bank');
   if(!cur)return;
   if(bankCur==='USD'){el.textContent=fmtUsd(cur.usd)+' USD';note.textContent='';return}
+  var gn=d.getElementById('go-ngn');
+  if(bankCur==='NGN'&&CONFIG.ngnLinks[cur.key]){gn.href=CONFIG.ngnLinks[cur.key];gn.hidden=false}else gn.hidden=true;
+  if(bankCur==='NGN'){
+    if(rate>0){el.textContent='\u2248 '+fmtNgn(cur.usd*rate)+' (estimate)';note.textContent='The price is '+fmtUsd(cur.usd)+'. '+rateNote+' Message me the exact amount you sent.'}
+    else{el.textContent=fmtUsd(cur.usd)+' in naira';note.textContent='Message me for the exact naira amount.'}
+    return;
+  }
   var r=rates[bankCur];
   if(r>0){el.textContent='\u2248 '+SYM[bankCur]+Math.ceil(cur.usd*r).toLocaleString('en-US')+' (estimate)';note.textContent='The price is '+fmtUsd(cur.usd)+'. Send the equivalent in '+bankCur+'; message me the exact amount you sent.'}
   else{el.textContent=fmtUsd(cur.usd)+' equivalent in '+bankCur;note.textContent='Message me for the exact '+bankCur+' amount.'}
