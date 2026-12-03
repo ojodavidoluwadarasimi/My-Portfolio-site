@@ -10,7 +10,7 @@
   var full=paras.map(function(p){return p.textContent});
   /* accessible copy, and hide the animated one from screen readers */
   var sr=document.createElement('div');sr.className='sr';sr.id='about-full';sr.hidden=false;
-  sr.textContent=full.join(' ');box.parentNode.insertBefore(sr,box);box.setAttribute('aria-hidden','true');
+  sr.textContent=box.textContent.replace(/\s+/g,' ').trim();box.parentNode.insertBefore(sr,box);box.setAttribute('aria-hidden','true');
   /* build layout stable paragraphs: typed text + invisible remainder keeps the final line breaks from the start */
   var parts=paras.map(function(p,i){
     p.textContent='';
