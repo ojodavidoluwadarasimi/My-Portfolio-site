@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090B0D">
+<title>Admin Console | Ojo David</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/admin.js" defer></script>
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="../"><span class="brand-mark">OD</span><span>OJO DAVID<small>ADMIN CONSOLE</small></span></a>
+    <div class="side-label">WORKSPACE</div>
+    <nav class="side-nav" aria-label="Admin navigation">
+      <button class="nav-item active" data-view="overview"><span>◫</span>Overview</button>
+      <button class="nav-item" data-view="conversations"><span>◌</span>Conversations <i id="conversation-count">—</i></button>
+      <button class="nav-item" data-view="instructions"><span>⌘</span>DAVID AI</button>
+      <button class="nav-item" data-view="content"><span>▤</span>Website content</button>
+      <button class="nav-item" data-view="leads"><span>↗</span>Leads & enquiries</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="connection"><span class="pulse"></span><span id="connection-label">Connecting to Supabase</span></div>
+      <button id="sign-out" class="sign-out" type="button">Sign out ↗</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open menu">☰</button>
+      <div><p class="eyebrow">PORTFOLIO MANAGEMENT</p><h1 id="page-title">Overview</h1></div>
+      <div class="top-user"><span class="avatar">OD</span><span id="admin-email">Administrator</span></div>
+    </header>
+    <section id="login-view" class="login-wrap" hidden>
+      <div class="login-card">
+        <div class="login-symbol">OD</div><p class="eyebrow">RESTRICTED ACCESS</p>
+        <h2>Admin sign in</h2><p class="muted">Sign in with the administrator account created in Supabase.</p>
+        <form id="login-form">
+          <label>Email address<input id="login-email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+          <label>Password<input id="login-password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+          <button class="primary-btn" type="submit" id="login-submit">Sign in securely</button>
+          <p class="form-error" id="login-error" role="alert"></p>
+        </form>
+      </div>
+    </section>
+    <section id="setup-view" class="setup-wrap" hidden>
+      <div class="setup-card"><p class="eyebrow">SETUP REQUIRED</p><h2>Connect your Supabase project</h2><p id="setup-message">Add your Supabase project URL and publishable anon key to Vercel environment variables.</p><code>SUPABASE_URL<br>SUPABASE_ANON_KEY</code><p class="muted">These are public client settings. Never add the service-role key to this page or any frontend file.</p></div>
+    </section>
+    <section id="app-view" hidden>
+      <div class="view active" id="view-overview">
+        <div class="welcome-row"><div><p class="muted">Your portfolio control centre</p><h2>Good to have you back.</h2></div><span class="live-chip"><i></i> LIVE WORKSPACE</span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>OPEN CONVERSATIONS</span><strong id="stat-open">—</strong><small>Awaiting attention</small></article>
+          <article class="stat-card"><span>URGENT REQUESTS</span><strong id="stat-urgent">—</strong><small>Prioritise these</small></article>
+          <article class="stat-card"><span>NEW LEADS</span><strong id="stat-leads">—</strong><small>Enquiries to review</small></article>
+          <article class="stat-card"><span>AI INSTRUCTIONS</span><strong id="stat-instructions">—</strong><small>Saved instruction sets</small></article>
+        </div>
+        <div class="panel-grid"><article class="panel"><div class="panel-head"><div><p class="eyebrow">INBOX</p><h3>Recent conversations</h3></div><button class="text-btn" data-go="conversations">View all ↗</button></div><div id="recent-conversations" class="empty-state">No conversations have been recorded yet.</div></article>
+        <article class="panel"><div class="panel-head"><div><p class="eyebrow">BUSINESS</p><h3>Recent enquiries</h3></div><button class="text-btn" data-go="leads">View all ↗</button></div><div id="recent-leads" class="empty-state">No enquiries yet.</div></article></div>
+      </div>
+      <div class="view" id="view-conversations"><div class="section-tools"><p class="muted">Review visitor conversations and prioritise urgent requests.</p><select id="conversation-filter"><option value="all">All conversations</option><option value="open">Open</option><option value="urgent">Urgent</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></div><div class="panel table-panel"><div id="conversation-list" class="empty-state">No conversations recorded yet.</div></div><div class="panel transcript-panel" id="transcript-panel" hidden><div class="panel-head"><div><p class="eyebrow">MESSAGE HISTORY</p><h3 id="transcript-title">Conversation</h3></div><button class="text-btn" id="close-transcript">Close ×</button></div><div id="transcript-messages"></div><div class="transcript-actions"><button class="secondary-btn" id="mark-progress">Mark in progress</button><button class="secondary-btn" id="mark-urgent">Mark urgent</button><button class="primary-btn compact" id="mark-resolved">Resolve conversation</button></div></div></div>
+      <div class="view" id="view-instructions"><div class="section-tools"><p class="muted">Manage the rules and behaviour that guide DAVID AI. Changes are saved to Supabase.</p><button class="primary-btn compact" id="new-instruction">+ New instruction set</button></div><div class="panel editor-panel"><label>Instruction set title<input id="instruction-title" placeholder="e.g. Core assistant behaviour"></label><label>System instructions<textarea id="instruction-content" rows="13" placeholder="Define DAVID's role, boundaries, response style and escalation rules..."></textarea></label><div class="editor-foot"><label class="check-label"><input type="checkbox" id="instruction-active"> Make this the active instruction set</label><button class="primary-btn compact" id="save-instruction">Save instructions</button></div><p class="form-error" id="instruction-error"></p></div><div class="panel"><div class="panel-head"><h3>Saved instruction sets</h3></div><div id="instruction-list" class="record-list empty-state">No instruction sets yet.</div></div></div>
+      <div class="view" id="view-content"><div class="section-tools"><p class="muted">A growing content workspace. Add editable site sections as we connect each frontend component.</p><button class="primary-btn compact" id="new-content">+ Add content record</button></div><div class="panel editor-panel"><label>Content label<input id="content-label" placeholder="e.g. Homepage hero"></label><label>Content key<input id="content-key" placeholder="e.g. homepage.hero"></label><label>Content data (JSON)<textarea id="content-json" rows="9" placeholder='{"headline":"...","description":"..."}'></textarea></label><div class="editor-foot"><span class="muted" id="content-editing">New content record</span><button class="primary-btn compact" id="save-content">Save content</button></div><p class="form-error" id="content-error"></p></div><div class="panel"><div class="panel-head"><h3>Website content records</h3></div><div id="content-list" class="record-list empty-state">No editable content records yet.</div></div></div>
+      <div class="view" id="view-leads"><p class="muted section-intro">Enquiries submitted through connected forms will appear here.</p><div class="panel table-panel"><div id="lead-list" class="empty-state">No leads recorded yet.</div></div></div>
+    </section>
+    <footer>OJO DAVID ADMIN <span>·</span> PRIVATE MANAGEMENT WORKSPACE</footer>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>
