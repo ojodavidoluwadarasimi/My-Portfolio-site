@@ -34,3 +34,25 @@ html[data-theme="light"] #david-ai-panel{box-shadow:0 20px 60px rgba(8,50,34,.2)
 html[data-theme="light"] .david-ai-msg.user,html[data-theme="light"] .david-ai-form button{color:#fff}
 @media(max-width:520px){#david-ai-launch{left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:54px;height:54px}#david-ai-panel{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;height:min(680px,calc(100dvh - 20px));border-radius:16px}}
 @media(prefers-reduced-motion:reduce){#david-ai-panel.is-open{animation:none}#david-ai-launch{transition:none}.david-ai-cursor{animation:none}}
+
+
+/* Refined launcher: a clear chat action, not a second portrait button */
+#david-ai-launch{
+  width:auto;height:52px;min-width:0;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:10px;
+  border:1px solid var(--acc);border-radius:999px;background:var(--bg-2);color:var(--text);
+  box-shadow:0 10px 30px rgba(0,0,0,.32),0 0 0 4px var(--acc-soft);
+  overflow:visible;font:600 12px var(--body);letter-spacing:.01em
+}
+#david-ai-launch .david-ai-launch-icon{width:21px;height:21px;flex:0 0 21px;color:var(--acc)}
+#david-ai-launch span{white-space:nowrap}
+#david-ai-launch:hover{background:var(--acc);color:#04170C;border-color:var(--acc);transform:translateY(-2px)}
+#david-ai-launch:hover .david-ai-launch-icon{color:inherit}
+.david-ai-mark{
+  width:44px;height:44px;flex:0 0 44px;object-fit:contain;object-position:center bottom;
+  padding:2px;border-radius:50%;border:1.5px solid var(--acc);
+  background:radial-gradient(circle at 50% 35%,#164b38 0%,#071a15 65%,#030908 100%);
+  box-sizing:border-box
+}
+@media(max-width:520px){
+  #david-ai-launch{left:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:auto;height:50px;padding:0 16px}
+}
