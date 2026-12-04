@@ -39,7 +39,8 @@
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/pricing.css">
 <link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/faq.css">\n<link rel="stylesheet" href="css/davis.css">
+<link rel="stylesheet" href="css/faq.css">
+<link rel="stylesheet" href="css/davis.css">
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -444,6 +445,32 @@
   </div>
 </section>
 </main>
+
+
+<!-- DAVID AI floating assistant -->
+<button id="david-ai-launch" type="button" aria-label="Open DAVID AI chat" aria-expanded="false" aria-controls="david-ai-panel">
+  <img src="assets/david-ai-avatar.webp" alt="">
+</button>
+<aside id="david-ai-panel" role="dialog" aria-label="Chat with DAVID AI" aria-modal="false">
+  <div class="david-ai-head">
+    <div class="david-ai-brand">
+      <img class="david-ai-mark" src="assets/david-ai-avatar.webp" alt="">
+      <div><span class="david-ai-name">DAVID AI</span><span class="david-ai-status">OJO'S PORTFOLIO ASSISTANT</span></div>
+    </div>
+    <button class="david-ai-close" type="button" aria-label="Close chat">&times;</button>
+  </div>
+  <div class="david-ai-messages" aria-live="polite" aria-relevant="additions text"></div>
+  <div class="david-ai-quick" aria-label="Suggested questions">
+    <button type="button" data-question="Tell me about Ojo">About Ojo</button>
+    <button type="button" data-question="Show me his projects">Projects</button>
+    <button type="button" data-question="What services does he offer?">Services</button>
+  </div>
+  <form class="david-ai-form">
+    <input type="text" name="message" autocomplete="off" placeholder="Ask me anything..." aria-label="Your message">
+    <button type="submit" aria-label="Send message">➤</button>
+  </form>
+  <p class="david-ai-note">DAVID AI · HERE TO HELP</p>
+</aside>
 
 <footer>
   <div class="wrap">
