@@ -118,15 +118,16 @@
     const parts = text.match(/[^.!?]+[.!?]+[”’"')\]]*|[^.!?]+$/g) || [text];
     let output = '';
     for (const part of parts) {
-      if (options.speak && voiceEnabled && Speech) {
+      if (options.speak && voiceEnabled && Speech && typeof SpeechSynthesisUtterance !== 'undefined') {
         await new Promise(resolve => {
           const utterance = new SpeechSynthesisUtterance(part);
           utterance.lang = 'en-US';
           utterance.rate = 0.96;
-          utterance.pitch = 0.82;
+          utterance.pitch = 0.88;
           const voice = chooseVoice();
           if (voice) utterance.voice = voice;
           let revealed = 0;
+          let fallbackTimer = null;
           const revealTo = target => {
             const limit = Math.max(revealed, Math.min(part.length, target));
             while (revealed < limit) {
@@ -136,22 +137,37 @@
             }
             messages.scrollTop = messages.scrollHeight;
           };
+          const clearFallback = () => {
+            if (fallbackTimer !== null) {
+              window.clearInterval(fallbackTimer);
+              fallbackTimer = null;
+            }
+          };
           utterance.onstart = () => {
             panel.classList.add('is-speaking');
             setStatus('DAVID IS SPEAKING');
+            // Some mobile speech engines omit boundary events. Reveal by word as a fallback.
+            fallbackTimer = window.setInterval(() => {
+              if (revealed >= part.length) return clearFallback();
+              const next = part.indexOf(' ', revealed);
+              revealTo(next < 0 ? part.length : next + 1);
+            }, 145);
           };
           utterance.onboundary = event => {
             if (typeof event.charIndex === 'number') {
+              clearFallback();
               const nextSpace = part.indexOf(' ', event.charIndex);
               revealTo(nextSpace < 0 ? part.length : nextSpace + 1);
             }
           };
           utterance.onend = () => {
+            clearFallback();
             revealTo(part.length);
             panel.classList.remove('is-speaking');
             resolve();
           };
           utterance.onerror = () => {
+            clearFallback();
             revealTo(part.length);
             panel.classList.remove('is-speaking');
             resolve();
