@@ -164,32 +164,28 @@
     const question = safe(raw).trim();
     if (!question) return;
     addMessage(question, 'user');
-    const result = answerQuestion(question);
-    if (result.search) {
-      await typeMessage('Give me a moment. I’m checking a few sources for you.');
+
+    if (window.DAVIDAIEngine && typeof window.DAVIDAIEngine.reply === 'function') {
       try {
-        const response = await fetch('/api/david-ai-search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: question })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Search unavailable');
-        if (!data.results || !data.results.length) throw new Error('I could not find useful search results for that question.');
-        const summary = data.results.slice(0, 3).map((item, index) =>
-          (index + 1) + '. ' + item.title + '\\n' + item.content
-        ).join('\\n\\n');
-        await typeMessage('Here are the most relevant results I found. These are source summaries, so open the links to read the full information:\\n\\n' + summary);
-        addActions(data.results.map(item => ({ label: item.title.slice(0, 42), url: item.url })));
-        addActions(linkActions(question));
+        const data = await window.DAVIDAIEngine.reply(question, history.slice(0, -1));
+        await typeMessage(data.answer || 'I could not form a useful answer. Please try asking another way.');
+        if (Array.isArray(data.sources) && data.sources.length) {
+          addActions(data.sources.map(item => ({ label: String(item.title || 'Open source').slice(0, 42), url: item.url })));
+        }
+        return;
       } catch (error) {
-        await typeMessage('I could not retrieve live search results just now. You can continue this question with ChatGPT or ask Ojo directly.');
-        addActions(linkActions(question));
+        console.error('DAVID AI request failed:', error);
       }
+    }
+
+    const fallback = answerQuestion(question);
+    if (fallback.search) {
+      await typeMessage('My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.');
+      addActions(linkActions(question));
       return;
     }
-    await typeMessage(result.text);
-    addActions(result.actions);
+    await typeMessage(fallback.text + ' (My advanced response service is temporarily unavailable.)');
+    addActions(fallback.actions);
   }
 
   function open() {
