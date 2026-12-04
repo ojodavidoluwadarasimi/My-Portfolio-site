@@ -48,10 +48,9 @@ html[data-theme="light"] .david-ai-msg.user,html[data-theme="light"] .david-ai-f
 #david-ai-launch:hover{background:var(--acc);color:#04170C;border-color:var(--acc);transform:translateY(-2px)}
 #david-ai-launch:hover .david-ai-launch-icon{color:inherit}
 .david-ai-mark{
-  width:44px;height:44px;flex:0 0 44px;object-fit:contain;object-position:center bottom;
-  padding:2px;border-radius:50%;border:1.5px solid var(--acc);
-  background:radial-gradient(circle at 50% 35%,#164b38 0%,#071a15 65%,#030908 100%);
-  box-sizing:border-box
+  width:46px;height:46px;flex:0 0 46px;display:block;object-fit:cover;object-position:center;
+  padding:0;border-radius:50%;border:1.5px solid var(--acc);
+  background:#071a15;box-sizing:border-box
 }
 @media(max-width:520px){
   #david-ai-launch{left:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:auto;height:50px;padding:0 16px}
