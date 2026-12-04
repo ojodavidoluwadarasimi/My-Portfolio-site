@@ -20,7 +20,8 @@
   let voiceEnabled = true;
   let recognition = null;
   let currentAudio = null;
-  let currentAudioUrl = null;
+  let audioContext = null;
+  let audioUnlockPromise = null;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceToggle = panel.querySelector('.david-ai-voice');
   const micButton = panel.querySelector('.david-ai-mic');
@@ -29,15 +30,22 @@
   const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
 
+  function unlockAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return Promise.reject(new Error('This browser does not support audio playback.'));
+    try {
+      if (!audioContext || audioContext.state === 'closed') audioContext = new AudioContextClass();
+      audioUnlockPromise = audioContext.resume();
+      return audioUnlockPromise;
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+
   function stopVoice() {
     if (currentAudio) {
-      currentAudio.pause();
-      currentAudio.currentTime = 0;
+      try { currentAudio.stop(); } catch (error) {}
       currentAudio = null;
-    }
-    if (currentAudioUrl) {
-      URL.revokeObjectURL(currentAudioUrl);
-      currentAudioUrl = null;
     }
     panel.classList.remove('is-speaking');
   }
@@ -61,7 +69,7 @@
     const binary = atob(data.audio);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Blob([bytes], { type: 'audio/wav' });
+    return bytes.buffer;
   }
 
   function setStatus(text) {
@@ -148,61 +156,52 @@
     cursor.className = 'david-ai-cursor';
     node.appendChild(cursor);
 
-    let audioUrl = null;
-    let audio = null;
+    let source = null;
+    let audioBuffer = null;
     let played = false;
     if (options.speak && voiceEnabled) {
       try {
+        if (!audioContext || audioContext.state === 'closed') await unlockAudio();
+        if (audioContext.state !== 'running') await audioContext.resume();
         const wav = await generateSpeech(text);
-        if (voiceEnabled) {
-          audioUrl = URL.createObjectURL(wav);
-          audio = new Audio(audioUrl);
-          audio.preload = 'auto';
-          currentAudio = audio;
-          currentAudioUrl = audioUrl;
-          await audio.play();
+        audioBuffer = await audioContext.decodeAudioData(wav.slice(0));
+        if (voiceEnabled && audioContext.state === 'running') {
+          source = audioContext.createBufferSource();
+          source.buffer = audioBuffer;
+          source.connect(audioContext.destination);
+          currentAudio = source;
+          const duration = audioBuffer.duration;
+          const startedAt = audioContext.currentTime;
+          source.start(0);
           played = true;
           panel.classList.add('is-speaking');
           setStatus('DAVID IS SPEAKING');
+          await new Promise(resolve => {
+            const reveal = () => {
+              const progress = Math.min(1, (audioContext.currentTime - startedAt) / duration);
+              const visible = Math.min(text.length, Math.floor(progress * text.length));
+              node.textContent = text.slice(0, visible);
+              node.appendChild(cursor);
+              messages.scrollTop = messages.scrollHeight;
+            };
+            const timer = window.setInterval(reveal, 35);
+            source.onended = () => {
+              window.clearInterval(timer);
+              node.textContent = text;
+              panel.classList.remove('is-speaking');
+              if (currentAudio === source) currentAudio = null;
+              resolve();
+            };
+          });
         }
       } catch (error) {
-        console.warn('Gemini speech unavailable:', error);
-        if (audioUrl) URL.revokeObjectURL(audioUrl);
-        if (currentAudioUrl === audioUrl) currentAudioUrl = null;
-        if (currentAudio === audio) currentAudio = null;
-        audio = null;
-        audioUrl = null;
+        console.error('Gemini speech playback failed:', error);
+        panel.classList.remove('is-speaking');
+        setStatus('VOICE UNAVAILABLE · ' + String(error.message || 'Check Gemini API'));
       }
     }
 
-    if (played && audio) {
-      await new Promise(resolve => {
-        const reveal = () => {
-          const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Math.max(2, text.length / 13);
-          const progress = Math.min(1, audio.currentTime / duration);
-          const visible = Math.min(text.length, Math.floor(progress * text.length));
-          node.textContent = text.slice(0, visible);
-          node.appendChild(cursor);
-          messages.scrollTop = messages.scrollHeight;
-        };
-        const timer = window.setInterval(reveal, 35);
-        const finish = () => {
-          window.clearInterval(timer);
-          node.textContent = text;
-          panel.classList.remove('is-speaking');
-          if (currentAudio === audio) currentAudio = null;
-          if (currentAudioUrl === audioUrl) currentAudioUrl = null;
-          if (audioUrl) URL.revokeObjectURL(audioUrl);
-          resolve();
-        };
-        audio.addEventListener('timeupdate', reveal);
-        audio.addEventListener('ended', finish, { once: true });
-        audio.addEventListener('error', finish, { once: true });
-        if (audio.paused) {
-          audio.play().catch(() => finish());
-        }
-      });
-    } else {
+    if (!played) {
       for (let i = 0; i < text.length; i++) {
         node.textContent = text.slice(0, i + 1);
         node.appendChild(cursor);
@@ -380,6 +379,7 @@
   }
 
   function open() {
+    unlockAudio().catch(error => console.warn('Audio unlock deferred:', error));
     panel.classList.add('is-open');
     launch.setAttribute('aria-expanded', 'true');
     stopVoice();
@@ -424,6 +424,7 @@
     const value = input.value;
     if (!value.trim() || isResponding) return;
     input.value = '';
+    unlockAudio().catch(error => console.warn('Audio unlock deferred:', error));
     respond(value);
   });
   quick.addEventListener('click', event => {
