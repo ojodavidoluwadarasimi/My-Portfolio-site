@@ -16,6 +16,28 @@
   let history = [];
 
   const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+
+  async function typeMessage(text) {
+    const node = document.createElement('div');
+    node.className = 'david-ai-msg bot';
+    messages.appendChild(node);
+    const cursor = document.createElement('span');
+    cursor.className = 'david-ai-cursor';
+    node.appendChild(cursor);
+    let output = '';
+    for (let i = 0; i < text.length; i++) {
+      output += text[i];
+      node.textContent = output;
+      node.appendChild(cursor);
+      messages.scrollTop = messages.scrollHeight;
+      const ch = text[i];
+      const delay = ch === '.' || ch === '?' || ch === '!' ? 150 : ch === ',' ? 90 : 17 + Math.random() * 17;
+      await sleep(delay);
+    }
+    cursor.remove();
+    history.push({ role: 'assistant', content: text });
+  }
   const includesAny = (text, terms) => terms.some(term => text.includes(term));
   const safe = value => String(value || '').replace(/[<>]/g, '');
 
@@ -63,8 +85,31 @@
     const k = knowledge;
     if (!k) return { text: 'I am having trouble loading Ojo’s portfolio information at the moment. You can still reach him directly on WhatsApp.', actions: linkActions(raw) };
 
-    if (includesAny(q, ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening'])) {
-      return { text: 'Hey. Welcome to Ojo’s portfolio. What would you like to know about his work, projects or services?', actions: [] };
+    if (/^(hi|hello|hey|heyy|yoo|yo|sup|what s up|whats up|good morning|good afternoon|good evening)$/.test(q)) {
+      const greetings = {
+        yoo: 'Yooo. How are you doing? Welcome in. What can I help you find out about Ojo?',
+        yo: 'Yo. Good to have you here. What would you like to know?',
+        sup: 'Not much, just here to help you explore Ojo’s work. What’s up with you?',
+        'what s up': 'All good over here. What brings you by? Curious about a project, or just looking around?',
+        'whats up': 'All good over here. What brings you by? Curious about a project, or just looking around?',
+        'good morning': 'Good morning. Welcome to Ojo’s portfolio. What can I help you with today?',
+        'good afternoon': 'Good afternoon. Welcome in. What would you like to know about Ojo?',
+        'good evening': 'Good evening. Glad you stopped by. What can I help you find?',
+        heyy: 'Heyyy. Welcome in. What are you curious about?',
+        hey: 'Hey. Welcome in. What would you like to know?',
+        hi: 'Hey. Welcome to Ojo’s portfolio. What can I help you with?',
+        hello: 'Hello. Welcome in. Are you here to explore the projects or looking to build something?'
+      };
+      return { text: greetings[q] || greetings.hello, actions: [] };
+    }
+    if (/^(how are you|how r you|hru|how are things)$/.test(q)) {
+      return { text: 'I’m doing well, thanks for asking. How about you? And while you’re here, feel free to ask me anything about Ojo or his work.', actions: [] };
+    }
+    if (/^(thanks|thank you|thx|appreciate it)$/.test(q)) {
+      return { text: 'You’re welcome. That’s what I’m here for. Anything else you’d like to know?', actions: [] };
+    }
+    if (/^(bye|goodbye|see you|later)$/.test(q)) {
+      return { text: 'Take care. Thanks for stopping by. You know where to find me if another question comes up.', actions: [] };
     }
     if (includesAny(q, ['who are you', 'what are you', 'your name'])) {
       return { text: 'I am DAVID AI, Ojo’s portfolio assistant. I can walk you through his work, explain the projects, help you understand the services and point you to the right place if you want to work with him.', actions: [] };
@@ -119,10 +164,7 @@
     if (!question) return;
     addMessage(question, 'user');
     const result = answerQuestion(question);
-    window.setTimeout(() => {
-      addMessage(result.text, 'bot');
-      addActions(result.actions);
-    }, 220);
+    typeMessage(result.text).then(() => addActions(result.actions));
   }
 
   function open() {
@@ -153,6 +195,6 @@
   });
 
   loadKnowledge().then(() => {
-    addMessage('Hi, I’m DAVID AI. I can help you get to know Ojo, understand what he has built or figure out whether he can help with your project. What are you looking for?', 'bot');
+    typeMessage('Hey, welcome in. I’m DAVID AI, Ojo’s portfolio assistant. I can tell you about him, walk you through the things he has built, or help you figure out whether he can take on your project. What brings you here today?');
   });
 })();
