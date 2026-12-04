@@ -88,3 +88,33 @@ html[data-theme="light"] .david-ai-msg.user,html[data-theme="light"] .david-ai-f
 html.david-ai-fullscreen-open{overflow:hidden}
 @media(max-width:520px){#david-ai-panel.is-fullscreen{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}
 @media(prefers-reduced-motion:reduce){#david-ai-panel.is-fullscreen{animation:none}}
+
+
+/* Icon-first DAVID audio controls */
+#david-ai-panel .david-ai-controls .david-ai-voice{
+  display:grid!important;place-items:center!important;
+  width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;
+  padding:0!important;border-radius:50%!important;font-size:0!important;line-height:0!important;
+}
+#david-ai-panel .david-ai-controls .david-ai-voice svg{
+  display:block!important;width:21px!important;height:21px!important;overflow:visible;
+}
+#david-ai-panel .david-ai-controls .david-ai-voice .voice-off-icon{display:none!important}
+#david-ai-panel .david-ai-controls .david-ai-voice.is-muted .voice-on-icon{display:none!important}
+#david-ai-panel .david-ai-controls .david-ai-voice.is-muted .voice-off-icon{display:block!important}
+
+#david-ai-panel .david-ai-form .david-ai-mic{
+  display:grid!important;place-items:center!important;flex:0 0 48px;
+  width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;
+  padding:0!important;border-radius:11px!important;font-size:0!important;line-height:0!important;
+  background:var(--bg-2);color:var(--text);border:1px solid var(--line-2);
+  box-shadow:none;animation:none;
+}
+#david-ai-panel .david-ai-form .david-ai-mic svg{
+  display:block!important;width:23px!important;height:23px!important;overflow:visible;
+}
+#david-ai-panel .david-ai-form .david-ai-mic.is-listening{
+  background:var(--acc)!important;color:#04170C!important;border-color:var(--acc)!important;
+  box-shadow:0 0 0 4px var(--acc-soft),0 0 20px rgba(0,230,130,.28)!important;
+  animation:david-ai-pulse 1s ease-in-out infinite!important;
+}
