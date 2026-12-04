@@ -140,12 +140,13 @@
     if (includesAny(q, ['university', 'school', 'education', 'degree', 'qualification', 'experience', 'client', 'company', 'job'])) {
       return { text: 'I do not have enough verified information in Ojo’s public portfolio to answer that accurately. I would rather not make something up. You can ask him directly, or continue the question with ChatGPT for broader context.', actions: linkActions(raw) };
     }
+    if (includesAny(q, ['search the web', 'search google', 'look this up', 'find current information', 'latest news', 'latest information'])) {
+      return { text: 'I’ll look that up and bring back a few useful sources.', actions: [], search: true };
+    }
     return {
-      text: 'That is a little beyond the information I have about Ojo at the moment. I can still help you explore the question. You can search the web, continue with ChatGPT for a broader answer, or ask Ojo directly if it concerns his work or a project.',
-      actions: [
-        { label: 'Search the web', url: 'https://www.google.com/search?q=' + encodeURIComponent(raw) },
-        ...linkActions(raw)
-      ]
+      text: 'That goes beyond the information I have in Ojo’s portfolio knowledge. Let me check the web for useful sources.',
+      actions: [],
+      search: true
     };
   }
 
@@ -159,12 +160,36 @@
     }
   }
 
-  function respond(raw) {
+  async function respond(raw) {
     const question = safe(raw).trim();
     if (!question) return;
     addMessage(question, 'user');
     const result = answerQuestion(question);
-    typeMessage(result.text).then(() => addActions(result.actions));
+    if (result.search) {
+      await typeMessage('Give me a moment. I’m checking a few sources for you.');
+      try {
+        const response = await fetch('/api/david-ai-search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: question })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Search unavailable');
+        if (!data.results || !data.results.length) throw new Error('I could not find useful search results for that question.');
+        const summary = data.results.slice(0, 3).map((item, index) =>
+          (index + 1) + '. ' + item.title + '\\n' + item.content
+        ).join('\\n\\n');
+        await typeMessage('Here are the most relevant results I found. These are source summaries, so open the links to read the full information:\\n\\n' + summary);
+        addActions(data.results.map(item => ({ label: item.title.slice(0, 42), url: item.url })));
+        addActions(linkActions(question));
+      } catch (error) {
+        await typeMessage('I could not retrieve live search results just now. You can continue this question with ChatGPT or ask Ojo directly.');
+        addActions(linkActions(question));
+      }
+      return;
+    }
+    await typeMessage(result.text);
+    addActions(result.actions);
   }
 
   function open() {
