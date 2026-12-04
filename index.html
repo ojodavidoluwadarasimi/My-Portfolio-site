@@ -458,7 +458,10 @@
       <img class="david-ai-mark" src="assets/david-ai-portrait.png" alt="Ojo David">
       <div><span class="david-ai-name">DAVID AI</span><span class="david-ai-status">OJO'S PORTFOLIO ASSISTANT</span></div>
     </div>
-    <button class="david-ai-close" type="button" aria-label="Close chat">&times;</button>
+    <div class="david-ai-controls">
+      <button class="david-ai-voice" type="button" aria-label="Mute DAVID voice" aria-pressed="true" title="Mute voice">Voice on</button>
+      <button class="david-ai-close" type="button" aria-label="Close chat">&times;</button>
+    </div>
   </div>
   <div class="david-ai-messages" aria-live="polite" aria-relevant="additions text"></div>
   <div class="david-ai-quick" aria-label="Suggested questions">
@@ -467,6 +470,7 @@
     <button type="button" data-question="What services does he offer?">Services</button>
   </div>
   <form class="david-ai-form">
+    <button class="david-ai-mic" type="button" aria-label="Speak your question" title="Speak your question">Mic</button>
     <input type="text" name="message" autocomplete="off" placeholder="Ask me anything..." aria-label="Your message">
     <button type="submit" aria-label="Send message">➤</button>
   </form>
