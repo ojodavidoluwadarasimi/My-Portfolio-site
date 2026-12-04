@@ -8,6 +8,7 @@
   const input = panel.querySelector('input');
   const form = panel.querySelector('form');
   const close = panel.querySelector('.david-ai-close');
+  const expand = panel.querySelector('.david-ai-expand');
   const quick = panel.querySelector('.david-ai-quick');
   const WHATSAPP = 'https://wa.me/2348168001035';
   const CHATGPT = 'https://chatgpt.com/';
@@ -18,7 +19,8 @@
   let isResponding = false;
   let voiceEnabled = true;
   let recognition = null;
-  const Speech = window.speechSynthesis;
+  let currentAudio = null;
+  let currentAudioUrl = null;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceToggle = panel.querySelector('.david-ai-voice');
   const micButton = panel.querySelector('.david-ai-mic');
@@ -27,33 +29,39 @@
   const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
 
-  function chooseVoice() {
-    if (!Speech) return null;
-    const voices = Speech.getVoices();
-    return voices.find(v => /^en(-|_)/i.test(v.lang) && /david|daniel|guy|aaron|james| male/i.test(v.name))
-      || voices.find(v => /^en(-|_)/i.test(v.lang) && /google uk english male|microsoft.*(david|mark|guy)/i.test(v.name))
-      || voices.find(v => /^en(-|_)/i.test(v.lang))
-      || null;
+  function stopVoice() {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+      currentAudio = null;
+    }
+    if (currentAudioUrl) {
+      URL.revokeObjectURL(currentAudioUrl);
+      currentAudioUrl = null;
+    }
+    panel.classList.remove('is-speaking');
   }
 
-  function speak(text) {
-    if (!voiceEnabled || !Speech || !text) return;
-    Speech.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.96;
-    utterance.pitch = 0.82;
-    const voice = chooseVoice();
-    if (voice) utterance.voice = voice;
-    utterance.onstart = () => {
-      panel.classList.add('is-speaking');
-      setStatus('DAVID IS SPEAKING');
-    };
-    utterance.onend = utterance.onerror = () => {
-      panel.classList.remove('is-speaking');
-      if (panel.classList.contains('is-open')) setStatus('OJO’S PORTFOLIO ASSISTANT');
-    };
-    Speech.speak(utterance);
+  function updateVoiceButton() {
+    if (!voiceToggle) return;
+    voiceToggle.classList.toggle('is-muted', !voiceEnabled);
+    voiceToggle.setAttribute('aria-pressed', String(voiceEnabled));
+    voiceToggle.setAttribute('aria-label', voiceEnabled ? 'Mute DAVID voice' : 'Enable DAVID voice');
+    voiceToggle.title = voiceEnabled ? 'Mute voice' : 'Enable voice';
+  }
+
+  async function generateSpeech(text) {
+    const response = await fetch('/api/david-ai-speech', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.audio) throw new Error(data.error || 'Gemini voice is unavailable.');
+    const binary = atob(data.audio);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: 'audio/wav' });
   }
 
   function setStatus(text) {
@@ -115,73 +123,66 @@
     cursor.className = 'david-ai-cursor';
     node.appendChild(cursor);
 
-    const parts = text.match(/[^.!?]+[.!?]+[”’"')\]]*|[^.!?]+$/g) || [text];
-    let output = '';
-    for (const part of parts) {
-      if (options.speak && voiceEnabled && Speech && typeof SpeechSynthesisUtterance !== 'undefined') {
-        await new Promise(resolve => {
-          const utterance = new SpeechSynthesisUtterance(part);
-          utterance.lang = 'en-US';
-          utterance.rate = 0.96;
-          utterance.pitch = 0.88;
-          const voice = chooseVoice();
-          if (voice) utterance.voice = voice;
-          let revealed = 0;
-          let fallbackTimer = null;
-          const revealTo = target => {
-            const limit = Math.max(revealed, Math.min(part.length, target));
-            while (revealed < limit) {
-              output += part[revealed++];
-              node.textContent = output;
-              node.appendChild(cursor);
-            }
-            messages.scrollTop = messages.scrollHeight;
-          };
-          const clearFallback = () => {
-            if (fallbackTimer !== null) {
-              window.clearInterval(fallbackTimer);
-              fallbackTimer = null;
-            }
-          };
-          utterance.onstart = () => {
-            panel.classList.add('is-speaking');
-            setStatus('DAVID IS SPEAKING');
-            // Some mobile speech engines omit boundary events. Reveal by word as a fallback.
-            fallbackTimer = window.setInterval(() => {
-              if (revealed >= part.length) return clearFallback();
-              const next = part.indexOf(' ', revealed);
-              revealTo(next < 0 ? part.length : next + 1);
-            }, 145);
-          };
-          utterance.onboundary = event => {
-            if (typeof event.charIndex === 'number') {
-              clearFallback();
-              const nextSpace = part.indexOf(' ', event.charIndex);
-              revealTo(nextSpace < 0 ? part.length : nextSpace + 1);
-            }
-          };
-          utterance.onend = () => {
-            clearFallback();
-            revealTo(part.length);
-            panel.classList.remove('is-speaking');
-            resolve();
-          };
-          utterance.onerror = () => {
-            clearFallback();
-            revealTo(part.length);
-            panel.classList.remove('is-speaking');
-            resolve();
-          };
-          Speech.speak(utterance);
-        });
-      } else {
-        for (let i = 0; i < part.length; i++) {
-          output += part[i];
-          node.textContent = output;
+    let audioUrl = null;
+    let audio = null;
+    let played = false;
+    if (options.speak && voiceEnabled) {
+      try {
+        const wav = await generateSpeech(text);
+        if (voiceEnabled) {
+          audioUrl = URL.createObjectURL(wav);
+          audio = new Audio(audioUrl);
+          audio.preload = 'auto';
+          currentAudio = audio;
+          currentAudioUrl = audioUrl;
+          await audio.play();
+          played = true;
+          panel.classList.add('is-speaking');
+          setStatus('DAVID IS SPEAKING');
+        }
+      } catch (error) {
+        console.warn('Gemini speech unavailable:', error);
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        if (currentAudioUrl === audioUrl) currentAudioUrl = null;
+        if (currentAudio === audio) currentAudio = null;
+        audio = null;
+        audioUrl = null;
+      }
+    }
+
+    if (played && audio) {
+      await new Promise(resolve => {
+        const reveal = () => {
+          const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Math.max(2, text.length / 13);
+          const progress = Math.min(1, audio.currentTime / duration);
+          const visible = Math.min(text.length, Math.floor(progress * text.length));
+          node.textContent = text.slice(0, visible);
           node.appendChild(cursor);
           messages.scrollTop = messages.scrollHeight;
-          await sleep(part[i] === ',' ? 65 : 12);
+        };
+        const timer = window.setInterval(reveal, 35);
+        const finish = () => {
+          window.clearInterval(timer);
+          node.textContent = text;
+          panel.classList.remove('is-speaking');
+          if (currentAudio === audio) currentAudio = null;
+          if (currentAudioUrl === audioUrl) currentAudioUrl = null;
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          resolve();
+        };
+        audio.addEventListener('timeupdate', reveal);
+        audio.addEventListener('ended', finish, { once: true });
+        audio.addEventListener('error', finish, { once: true });
+        if (audio.paused) {
+          audio.play().catch(() => finish());
         }
+      });
+    } else {
+      for (let i = 0; i < text.length; i++) {
+        node.textContent = text.slice(0, i + 1);
+        node.appendChild(cursor);
+        messages.scrollTop = messages.scrollHeight;
+        await sleep(text[i] === ',' ? 55 : 11);
       }
     }
     cursor.remove();
@@ -356,13 +357,16 @@
   function open() {
     panel.classList.add('is-open');
     launch.setAttribute('aria-expanded', 'true');
-    if (Speech) Speech.cancel();
+    stopVoice();
     welcome();
     window.setTimeout(() => input.focus(), 220);
   }
   function shut() {
     panel.classList.remove('is-open');
-    if (Speech) Speech.cancel();
+    panel.classList.remove('is-fullscreen');
+    document.documentElement.classList.remove('david-ai-fullscreen-open');
+    if (expand) { expand.setAttribute('aria-pressed', 'false'); expand.setAttribute('aria-label', 'Open full-screen chat'); }
+    stopVoice();
     panel.classList.remove('is-speaking');
     if (recognition) recognition.stop();
     launch.setAttribute('aria-expanded', 'false');
@@ -372,13 +376,21 @@
   launch.addEventListener('click', () => panel.classList.contains('is-open') ? shut() : open());
   close.addEventListener('click', shut);
   if (voiceToggle) {
+    updateVoiceButton();
     voiceToggle.addEventListener('click', () => {
       voiceEnabled = !voiceEnabled;
-      voiceToggle.classList.toggle('is-muted', !voiceEnabled);
-      voiceToggle.setAttribute('aria-pressed', String(voiceEnabled));
-      voiceToggle.setAttribute('aria-label', voiceEnabled ? 'Mute DAVID voice' : 'Enable DAVID voice');
-      if (!voiceEnabled && Speech) Speech.cancel();
-      if (voiceEnabled) setStatus('VOICE RESPONSES ENABLED');
+      updateVoiceButton();
+      if (!voiceEnabled) stopVoice();
+      if (voiceEnabled) setStatus('GEMINI VOICE ENABLED');
+    });
+  }
+  if (expand) {
+    expand.addEventListener('click', () => {
+      const active = panel.classList.toggle('is-fullscreen');
+      document.documentElement.classList.toggle('david-ai-fullscreen-open', active);
+      expand.setAttribute('aria-pressed', String(active));
+      expand.setAttribute('aria-label', active ? 'Exit full-screen chat' : 'Open full-screen chat');
+      expand.title = active ? 'Exit full-screen' : 'Open full-screen';
     });
   }
   setupVoiceInput();
@@ -394,6 +406,12 @@
     if (button && !isResponding) respond(button.dataset.question);
   });
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel.classList.contains('is-fullscreen')) {
+      panel.classList.remove('is-fullscreen');
+      document.documentElement.classList.remove('david-ai-fullscreen-open');
+      if (expand) { expand.setAttribute('aria-pressed', 'false'); expand.setAttribute('aria-label', 'Open full-screen chat'); }
+      return;
+    }
     if (event.key === 'Escape' && panel.classList.contains('is-open')) shut();
   });
 
