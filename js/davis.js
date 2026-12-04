@@ -1,7 +1,13 @@
-/* DAVIS v0.1 — curated knowledge assistant; no AI model/API calls. */
+/* DAVID AI v0.1 — curated knowledge assistant; no AI model/API calls. */
 (function(){
- const launch=document.getElementById('davis-launch'),panel=document.getElementById('davis-panel');if(!launch||!panel)return;
- const messages=panel.querySelector('.davis-messages'),input=panel.querySelector('input'),form=panel.querySelector('form'),close=panel.querySelector('.davis-close'),quick=panel.querySelector('.davis-quick');
+ let launch=document.getElementById('david-ai-launch'),panel=document.getElementById('david-ai-panel');
+ if(!launch||!panel){
+  const shell=document.createElement('div');
+  shell.innerHTML='<button id="david-ai-launch" type="button" aria-label="Open DAVID AI chat" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></button><aside id="david-ai-panel" role="dialog" aria-label="DAVID AI chat" aria-modal="false"><div class="davis-head"><div class="davis-brand"><span class="davis-mark">D.</span><span><b class="davis-name">DAVID AI</b><small class="davis-status">PORTFOLIO ASSISTANT · READY</small></span></div><button class="davis-close" type="button" aria-label="Close chat">×</button></div><div class="davis-messages" aria-live="polite"></div><div class="davis-quick"><button type="button" data-question="Tell me about Ojo">About Ojo</button><button type="button" data-question="Tell me about his projects">Projects</button><button type="button" data-question="What services does Ojo offer?">Services</button></div><form class="davis-form"><input type="text" placeholder="Ask DAVID AI a question..." aria-label="Your message" autocomplete="off"><button type="submit" aria-label="Send message">➤</button></form><p class="davis-note">Answers are based on verified portfolio information</p></aside>';
+  document.body.appendChild(shell);
+  launch=document.getElementById('david-ai-launch');panel=document.getElementById('david-ai-panel');
+ }
+ const messages=panel.querySelector('.david-ai-messages'),input=panel.querySelector('input'),form=panel.querySelector('form'),close=panel.querySelector('.david-ai-close'),quick=panel.querySelector('.david-ai-quick');
  const answers=[
  {keys:['who are you','about ojo','about david','who is ojo','tell me about'],answer:"Ojo David Oluwadarasimi is a developer who enjoys turning ideas into useful digital products. He is working toward becoming an exceptional software, AI, systems and quantitative engineer. His current focus is learning through practical projects and strengthening his engineering foundations."},
  {keys:['project','portfolio','work','built','experience'],answer:"Ojo's two featured projects are ScoreWise CBT Portal and Kicks & Cuffs. ScoreWise is an online computer-based testing platform. Kicks & Cuffs is a footwear e-commerce platform with product discovery, size-based inventory, cart, checkout, Paystack payments, order tracking and an owner dashboard."},
@@ -13,9 +19,9 @@
  {keys:['contact','email','whatsapp','reach','message'],answer:"You can contact Ojo through WhatsApp at https://wa.me/2348168001035, LinkedIn at https://www.linkedin.com/in/ojodavidoluwadarasimi/ or email at ojodavidoluwadarasimi100@gmail.com."},
  {keys:['quant','system engineer','artificial intelligence','ai engineer','interest','hft'],answer:"Ojo is particularly interested in artificial intelligence, systems engineering and quantitative development. These are active learning directions, not claims of completed specialization. He is interested in algorithms, computer systems, networking, distributed systems, C++, mathematics and high-performance computing."}
  ];
- function add(text,who){const el=document.createElement('div');el.className='davis-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
+ function add(text,who){const el=document.createElement('div');el.className='david-ai-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
  function respond(raw){const q=raw.toLowerCase().trim();if(!q)return;add(raw,'user');const found=answers.find(item=>item.keys.some(k=>q.includes(k)));const reply=found?found.answer:"I don't have a verified answer to that yet. I can help with questions about Ojo, his projects, services, technologies or contact details. For something specific, use the Contact section to reach him directly.";window.setTimeout(()=>add(reply,'bot'),180)}
  function open(){panel.classList.add('is-open');launch.setAttribute('aria-expanded','true');input.focus()}function shut(){panel.classList.remove('is-open');launch.setAttribute('aria-expanded','false');launch.focus()}
  launch.addEventListener('click',()=>panel.classList.contains('is-open')?shut():open());close.addEventListener('click',shut);form.addEventListener('submit',e=>{e.preventDefault();const value=input.value;input.value='';respond(value)});quick.addEventListener('click',e=>{const btn=e.target.closest('button[data-question]');if(btn)respond(btn.dataset.question)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open'))shut()});
- add("Hi, I'm DAVIS, Ojo's portfolio assistant. Ask me about his background, projects, services or technical interests.",'bot');
+ add("Hi, I'm DAVID AI, Ojo's portfolio assistant. Ask me about his background, projects, services or technical interests.",'bot');
 })();
