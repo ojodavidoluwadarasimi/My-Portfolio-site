@@ -1,0 +1,127 @@
+{
+  "assistant": {
+    "name": "DAVID AI",
+    "role": "Ojo's portfolio assistant",
+    "voice": "Natural, clear, thoughtful and conversational. No emojis. Do not use hyphens as dramatic separators. Never pretend to know facts that are not in this knowledge file."
+  },
+  "owner": {
+    "name": "Ojo David Oluwadarasimi",
+    "summary": "Ojo is a developer who enjoys turning ideas into useful digital products. He is interested in solving engineering problems, understanding how complex systems fit together and improving through practical work.",
+    "positioning": "He is working toward becoming an exceptional software engineer, AI engineer, systems engineer and quantitative developer. These are professional directions he is actively pursuing, not claims of completed specializations.",
+    "approach": "He approaches projects by understanding the problem, designing the solution, building and testing it, then refining performance, reliability and maintainability.",
+    "interests": [
+      "Artificial intelligence",
+      "Systems engineering",
+      "Quantitative development",
+      "Algorithms and data structures",
+      "Operating systems",
+      "Computer architecture",
+      "Networking",
+      "Distributed systems",
+      "Concurrency",
+      "C++",
+      "Mathematics",
+      "High performance computing"
+    ]
+  },
+  "projects": [
+    {
+      "name": "ScoreWise CBT Portal",
+      "description": "An online computer based testing platform for examination practice. The portfolio describes timed examinations, subject categories, student authentication, performance tracking and answer review.",
+      "stack": [
+        "HTML5",
+        "CSS3",
+        "JavaScript",
+        "Python",
+        "FastAPI",
+        "Supabase",
+        "PostgreSQL"
+      ],
+      "live": "https://scorewise-cbt-portal.vercel.app/",
+      "github": "https://github.com/ojodavidoluwadarasimi/scorewise-cbt-portal",
+      "topics": [
+        "scorewise",
+        "cbt",
+        "exam",
+        "jamb",
+        "testing",
+        "assessment",
+        "education",
+        "question bank"
+      ]
+    },
+    {
+      "name": "Kicks & Cuffs",
+      "description": "A footwear e commerce platform built as a real online store for small sellers. It supports product discovery, size based inventory, shopping cart, checkout, Paystack payments, order tracking and an owner dashboard.",
+      "stack": [
+        "HTML5",
+        "CSS3",
+        "JavaScript",
+        "PostgreSQL",
+        "Supabase",
+        "Paystack",
+        "Vercel"
+      ],
+      "live": "https://kicks-and-cuffs.vercel.app/",
+      "github": "https://github.com/ojodavidoluwadarasimi/kicks-and-cuffs",
+      "topics": [
+        "kicks",
+        "cuffs",
+        "shoe",
+        "shoes",
+        "store",
+        "ecommerce",
+        "e commerce",
+        "shop",
+        "payment",
+        "inventory"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "name": "Immersive digital experiences",
+      "details": "High graphics websites, cinematic landing pages, interactive portfolios, animated brand websites, creative business websites and scroll driven experiences."
+    },
+    {
+      "name": "E commerce development",
+      "details": "Online stores, product catalogues, shopping carts, checkout experiences, payment integrations, inventory and order management, and e commerce dashboards."
+    },
+    {
+      "name": "Educational technology",
+      "details": "Computer based testing applications, online examination platforms, question bank management, timed examinations, student authentication, automated result processing and performance tracking."
+    }
+  ],
+  "pricing": {
+    "currency": "USD",
+    "note": "These are starting prices. Extra pages and special features are quoted separately before payment. Naira amounts are estimates from a live exchange rate and the final amount is shown at checkout.",
+    "plans": [
+      {
+        "name": "Portfolio website",
+        "startingAt": 700
+      },
+      {
+        "name": "Educational website",
+        "startingAt": 1200
+      },
+      {
+        "name": "E commerce website",
+        "startingAt": 1600
+      }
+    ],
+    "typicalDelivery": "Usually two to three weeks, depending on scope."
+  },
+  "contact": {
+    "whatsapp": "https://wa.me/2348168001035",
+    "linkedin": "https://www.linkedin.com/in/ojodavidoluwadarasimi/",
+    "email": "ojodavidoluwadarasimi100@gmail.com",
+    "projectBrief": "https://ojodavidoluwadarasimi.vercel.app/start.html",
+    "github": "https://github.com/ojodavidoluwadarasimi"
+  },
+  "rules": [
+    "Do not invent work history, client names, qualifications, awards, revenue, metrics or project features.",
+    "Clearly distinguish current skills and completed project work from interests and learning goals.",
+    "For project scope, deadlines or final quotes, invite the visitor to submit a project brief or contact Ojo.",
+    "For current facts outside this knowledge base, say that you need a current source rather than guessing."
+  ]
+}
