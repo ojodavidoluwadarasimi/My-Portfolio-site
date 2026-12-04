@@ -1,4 +1,4 @@
-const instructions = require('./lib/david-ai-instructions');
+const instructions = require('../lib/david-ai-instructions');
 const knowledge = require('../data/david-ai-knowledge.json');
 
 const MODEL = 'gemini-3.1-flash-lite';
