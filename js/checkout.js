@@ -50,6 +50,7 @@ Object.keys(PLANS).forEach(function(k){
   var s=d.createElement('span');s.textContent='from '+fmtUsd(PLANS[k].usd);
   a.appendChild(n);a.appendChild(s);oth.appendChild(a);
 });
+$('go-start').href='start.html?plan='+key;
 $('amt-crypto').textContent=fmtUsd(cur.usd)+' in USDT or USDC';
 $('go-confirm').href=wa('Hi, I chose the '+cur.name+' ('+fmtUsd(cur.usd)+') and paid in crypto. Transaction ID: ');
 
