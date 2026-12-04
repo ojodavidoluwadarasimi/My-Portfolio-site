@@ -4,7 +4,7 @@
 .plan.feat{border-color:rgba(0,230,118,.4);background:rgba(0,230,118,.04)}
 .plan:hover{border-color:var(--acc)}
 .plan .price{font-family:var(--display);font-size:clamp(2rem,4vw,2.6rem);line-height:1.1;margin-top:14px}
-.plan .price span{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-right:6px}
+.plan .price span{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-right:6px}
 .plan .ngn{min-height:1.6em;margin-top:6px;color:var(--mute);font-size:1rem}
 .plan ul{list-style:none;margin:22px 0 28px;display:grid;gap:12px;flex:1}
 .plan li{position:relative;padding-left:24px;font-size:1.05rem;line-height:1.5;color:var(--text)}

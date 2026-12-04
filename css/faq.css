@@ -1,0 +1,11 @@
+.faq{margin-top:40px;max-width:860px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font-family:var(--display);font-weight:400;font-size:clamp(1.05rem,1.2vw + .8rem,1.4rem);line-height:1.25;transition:color .3s}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;font-family:var(--mono);font-size:1.5rem;color:var(--acc);transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq summary:hover{color:var(--acc)}
+.faq summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.faq p{padding:0 40px 24px 0;color:var(--mute);font-size:1.08rem;line-height:1.65;max-width:70ch}
+.faq-cta{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap}
+.inl{color:var(--acc);text-decoration:underline;text-underline-offset:3px}

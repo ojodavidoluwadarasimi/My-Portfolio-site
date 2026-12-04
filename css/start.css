@@ -1,0 +1,18 @@
+.st{max-width:760px;display:grid;gap:22px}
+.st-row{display:grid;gap:8px}
+.st-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.st label{font-size:1.02rem;color:var(--text)}
+.st label b{color:var(--acc);font-weight:400}
+.st input,.st select,.st textarea{width:100%;padding:15px 16px;border:1px solid var(--line-2);border-radius:12px;background:rgba(255,255,255,.03);color:var(--text);font:inherit;font-size:1.05rem;transition:border-color .3s}
+.st textarea{resize:vertical;min-height:110px;line-height:1.5}
+.st select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--acc) 50%),linear-gradient(135deg,var(--acc) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
+.st select option{background:#14181b;color:#eef2f0}
+.st input:focus,.st select:focus,.st textarea:focus{outline:none;border-color:var(--acc)}
+.st .bad{border-color:#ff6b6b}
+.st-err{min-height:1.4em;color:#ff8a8a;font-size:1rem}
+.st-actions{display:flex;gap:14px;flex-wrap:wrap}
+.st-note{color:var(--mute);font-size:.95rem;max-width:60ch}
+html[data-theme="light"] .st input,html[data-theme="light"] .st select,html[data-theme="light"] .st textarea{background:#fff}
+html[data-theme="light"] .st select option{background:#fff;color:#0F1613}
+html[data-theme="light"] .st-err{color:#c0392b}
+@media (max-width:640px){.st-two{grid-template-columns:1fr}}
