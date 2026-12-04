@@ -94,24 +94,49 @@
     recognition.lang = 'en-US';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
+    let micIsListening = false;
+
+    const resetMic = () => {
+      micIsListening = false;
+      micButton.classList.remove('is-listening');
+      micButton.setAttribute('aria-label', 'Speak your question');
+      micButton.title = 'Speak your question';
+    };
+
     recognition.onstart = () => {
+      micIsListening = true;
       micButton.classList.add('is-listening');
-      micButton.setAttribute('aria-label', 'Listening');
+      micButton.setAttribute('aria-label', 'Stop listening');
+      micButton.title = 'Stop listening';
       setStatus('LISTENING · SPEAK NOW');
     };
     recognition.onend = () => {
-      micButton.classList.remove('is-listening');
-      micButton.setAttribute('aria-label', 'Speak your question');
+      resetMic();
       setStatus('OJO’S PORTFOLIO ASSISTANT');
     };
-    recognition.onerror = () => setStatus('VOICE INPUT UNAVAILABLE · TYPE INSTEAD');
+    recognition.onerror = () => {
+      resetMic();
+      setStatus('VOICE INPUT UNAVAILABLE · TYPE INSTEAD');
+    };
     recognition.onresult = event => {
-      const spoken = event.results[0][0].transcript;
-      input.value = spoken;
-      form.requestSubmit();
+      const spoken = event.results[0][0].transcript.trim();
+      if (spoken) {
+        input.value = spoken;
+        form.requestSubmit();
+      }
     };
     micButton.addEventListener('click', () => {
-      try { recognition.start(); } catch (error) { recognition.stop(); }
+      if (micIsListening) {
+        recognition.stop();
+        resetMic();
+        return;
+      }
+      try {
+        recognition.start();
+      } catch (error) {
+        resetMic();
+        setStatus('VOICE INPUT UNAVAILABLE · TRY AGAIN');
+      }
     });
   }
 
