@@ -14,9 +14,86 @@
   const KNOWLEDGE_URL = 'data/david-ai-knowledge.json';
   let knowledge = null;
   let history = [];
+  let welcomed = false;
+  let isResponding = false;
+  let voiceEnabled = true;
+  let recognition = null;
+  const Speech = window.speechSynthesis;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const voiceToggle = panel.querySelector('.david-ai-voice');
+  const micButton = panel.querySelector('.david-ai-mic');
+  const status = panel.querySelector('.david-ai-status');
 
   const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+
+  function speak(text) {
+    if (!voiceEnabled || !Speech || !text) return;
+    Speech.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.96;
+    utterance.pitch = 0.92;
+    const voices = Speech.getVoices();
+    const preferred = voices.find(v => /en/i.test(v.lang) && /male|david|daniel|alex|guy|aaron/i.test(v.name));
+    const english = voices.find(v => /^en(-|_)/i.test(v.lang));
+    if (preferred || english) utterance.voice = preferred || english;
+    utterance.onstart = () => panel.classList.add('is-speaking');
+    utterance.onend = utterance.onerror = () => panel.classList.remove('is-speaking');
+    Speech.speak(utterance);
+  }
+
+  function setStatus(text) {
+    if (status) status.textContent = text;
+  }
+
+  function showThinking() {
+    const node = document.createElement('div');
+    node.className = 'david-ai-msg bot david-ai-thinking';
+    node.setAttribute('aria-label', 'DAVID is thinking');
+    node.innerHTML = '<span>Thinking</span><i></i><i></i><i></i>';
+    messages.appendChild(node);
+    messages.scrollTop = messages.scrollHeight;
+    return node;
+  }
+
+  function welcome() {
+    if (welcomed) return;
+    welcomed = true;
+    const greeting = 'Hello, welcome! I’m DAVID, Ojo’s virtual assistant. I can tell you about his projects, technical skills, services, and how to work with him. What would you like to know?';
+    typeMessage(greeting);
+    speak(greeting);
+  }
+
+  function setupVoiceInput() {
+    if (!SpeechRecognition || !micButton) {
+      if (micButton) micButton.hidden = true;
+      return;
+    }
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => {
+      micButton.classList.add('is-listening');
+      micButton.setAttribute('aria-label', 'Listening');
+      setStatus('LISTENING · SPEAK NOW');
+    };
+    recognition.onend = () => {
+      micButton.classList.remove('is-listening');
+      micButton.setAttribute('aria-label', 'Speak your question');
+      setStatus('OJO’S PORTFOLIO ASSISTANT');
+    };
+    recognition.onerror = () => setStatus('VOICE INPUT UNAVAILABLE · TYPE INSTEAD');
+    recognition.onresult = event => {
+      const spoken = event.results[0][0].transcript;
+      input.value = spoken;
+      form.requestSubmit();
+    };
+    micButton.addEventListener('click', () => {
+      try { recognition.start(); } catch (error) { recognition.stop(); }
+    });
+  }
 
   async function typeMessage(text) {
     const node = document.createElement('div');
@@ -163,12 +240,21 @@
   async function respond(raw) {
     const question = safe(raw).trim();
     if (!question) return;
+    if (isResponding) return;
+    isResponding = true;
     addMessage(question, 'user');
+    const thinking = showThinking();
+    setStatus('THINKING · PREPARING A RESPONSE');
 
+    try {
     if (window.DAVIDAIEngine && typeof window.DAVIDAIEngine.reply === 'function') {
       try {
         const data = await window.DAVIDAIEngine.reply(question, history.slice(0, -1));
-        await typeMessage(data.answer || 'I could not form a useful answer. Please try asking another way.');
+        thinking.remove();
+        const answer = data.answer || 'I could not form a useful answer. Please try asking another way.';
+        await typeMessage(answer);
+        speak(answer);
+        setStatus('OJO’S PORTFOLIO ASSISTANT');
         if (Array.isArray(data.sources) && data.sources.length) {
           addActions(data.sources.map(item => ({ label: String(item.title || 'Open source').slice(0, 42), url: item.url })));
         }
@@ -178,44 +264,68 @@
       }
     }
 
+    thinking.remove();
     const fallback = answerQuestion(question);
     if (fallback.search) {
-      await typeMessage('My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.');
+      const message = 'My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.';
+      await typeMessage(message);
+      speak(message);
       addActions(linkActions(question));
       return;
     }
-    await typeMessage(fallback.text + ' (My advanced response service is temporarily unavailable.)');
+    const message = fallback.text + ' (My advanced response service is temporarily unavailable.)';
+    await typeMessage(message);
+    speak(message);
     addActions(fallback.actions);
+    } finally {
+      isResponding = false;
+      setStatus('OJO’S PORTFOLIO ASSISTANT');
+    }
   }
 
   function open() {
     panel.classList.add('is-open');
     launch.setAttribute('aria-expanded', 'true');
-    input.focus();
+    if (Speech) Speech.cancel();
+    welcome();
+    window.setTimeout(() => input.focus(), 220);
   }
   function shut() {
     panel.classList.remove('is-open');
+    if (Speech) Speech.cancel();
+    panel.classList.remove('is-speaking');
+    if (recognition) recognition.stop();
     launch.setAttribute('aria-expanded', 'false');
     launch.focus();
   }
 
   launch.addEventListener('click', () => panel.classList.contains('is-open') ? shut() : open());
   close.addEventListener('click', shut);
+  if (voiceToggle) {
+    voiceToggle.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggle.classList.toggle('is-muted', !voiceEnabled);
+      voiceToggle.setAttribute('aria-pressed', String(voiceEnabled));
+      voiceToggle.setAttribute('aria-label', voiceEnabled ? 'Mute DAVID voice' : 'Enable DAVID voice');
+      if (!voiceEnabled && Speech) Speech.cancel();
+      if (voiceEnabled) setStatus('VOICE RESPONSES ENABLED');
+    });
+  }
+  setupVoiceInput();
   form.addEventListener('submit', event => {
     event.preventDefault();
     const value = input.value;
+    if (!value.trim() || isResponding) return;
     input.value = '';
     respond(value);
   });
   quick.addEventListener('click', event => {
     const button = event.target.closest('button[data-question]');
-    if (button) respond(button.dataset.question);
+    if (button && !isResponding) respond(button.dataset.question);
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && panel.classList.contains('is-open')) shut();
   });
 
-  loadKnowledge().then(() => {
-    typeMessage('Hey, welcome in. I’m DAVID AI, Ojo’s portfolio assistant. I can tell you about him, walk you through the things he has built, or help you figure out whether he can take on your project. What brings you here today?');
-  });
+  loadKnowledge();
 })();
