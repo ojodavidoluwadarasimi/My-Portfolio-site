@@ -27,19 +27,32 @@
   const clean = value => String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
 
+  function chooseVoice() {
+    if (!Speech) return null;
+    const voices = Speech.getVoices();
+    return voices.find(v => /^en(-|_)/i.test(v.lang) && /david|daniel|guy|aaron|james| male/i.test(v.name))
+      || voices.find(v => /^en(-|_)/i.test(v.lang) && /google uk english male|microsoft.*(david|mark|guy)/i.test(v.name))
+      || voices.find(v => /^en(-|_)/i.test(v.lang))
+      || null;
+  }
+
   function speak(text) {
     if (!voiceEnabled || !Speech || !text) return;
     Speech.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
     utterance.rate = 0.96;
-    utterance.pitch = 0.92;
-    const voices = Speech.getVoices();
-    const preferred = voices.find(v => /en/i.test(v.lang) && /male|david|daniel|alex|guy|aaron/i.test(v.name));
-    const english = voices.find(v => /^en(-|_)/i.test(v.lang));
-    if (preferred || english) utterance.voice = preferred || english;
-    utterance.onstart = () => panel.classList.add('is-speaking');
-    utterance.onend = utterance.onerror = () => panel.classList.remove('is-speaking');
+    utterance.pitch = 0.82;
+    const voice = chooseVoice();
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => {
+      panel.classList.add('is-speaking');
+      setStatus('DAVID IS SPEAKING');
+    };
+    utterance.onend = utterance.onerror = () => {
+      panel.classList.remove('is-speaking');
+      if (panel.classList.contains('is-open')) setStatus('OJO’S PORTFOLIO ASSISTANT');
+    };
     Speech.speak(utterance);
   }
 
@@ -61,8 +74,7 @@
     if (welcomed) return;
     welcomed = true;
     const greeting = 'Hello, welcome! I’m DAVID, Ojo’s virtual assistant. I can tell you about his projects, technical skills, services, and how to work with him. What would you like to know?';
-    typeMessage(greeting);
-    speak(greeting);
+    typeMessage(greeting, { speak: true });
   }
 
   function setupVoiceInput() {
@@ -95,25 +107,70 @@
     });
   }
 
-  async function typeMessage(text) {
+  async function typeMessage(text, options = {}) {
     const node = document.createElement('div');
     node.className = 'david-ai-msg bot';
     messages.appendChild(node);
     const cursor = document.createElement('span');
     cursor.className = 'david-ai-cursor';
     node.appendChild(cursor);
+
+    const parts = text.match(/[^.!?]+[.!?]+[”’"')\]]*|[^.!?]+$/g) || [text];
     let output = '';
-    for (let i = 0; i < text.length; i++) {
-      output += text[i];
-      node.textContent = output;
-      node.appendChild(cursor);
-      messages.scrollTop = messages.scrollHeight;
-      const ch = text[i];
-      const delay = ch === '.' || ch === '?' || ch === '!' ? 150 : ch === ',' ? 90 : 17 + Math.random() * 17;
-      await sleep(delay);
+    for (const part of parts) {
+      if (options.speak && voiceEnabled && Speech) {
+        await new Promise(resolve => {
+          const utterance = new SpeechSynthesisUtterance(part);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.96;
+          utterance.pitch = 0.82;
+          const voice = chooseVoice();
+          if (voice) utterance.voice = voice;
+          let revealed = 0;
+          const revealTo = target => {
+            const limit = Math.max(revealed, Math.min(part.length, target));
+            while (revealed < limit) {
+              output += part[revealed++];
+              node.textContent = output;
+              node.appendChild(cursor);
+            }
+            messages.scrollTop = messages.scrollHeight;
+          };
+          utterance.onstart = () => {
+            panel.classList.add('is-speaking');
+            setStatus('DAVID IS SPEAKING');
+          };
+          utterance.onboundary = event => {
+            if (typeof event.charIndex === 'number') {
+              const nextSpace = part.indexOf(' ', event.charIndex);
+              revealTo(nextSpace < 0 ? part.length : nextSpace + 1);
+            }
+          };
+          utterance.onend = () => {
+            revealTo(part.length);
+            panel.classList.remove('is-speaking');
+            resolve();
+          };
+          utterance.onerror = () => {
+            revealTo(part.length);
+            panel.classList.remove('is-speaking');
+            resolve();
+          };
+          Speech.speak(utterance);
+        });
+      } else {
+        for (let i = 0; i < part.length; i++) {
+          output += part[i];
+          node.textContent = output;
+          node.appendChild(cursor);
+          messages.scrollTop = messages.scrollHeight;
+          await sleep(part[i] === ',' ? 65 : 12);
+        }
+      }
     }
     cursor.remove();
     history.push({ role: 'assistant', content: text });
+    setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
   const includesAny = (text, terms) => terms.some(term => text.includes(term));
   const safe = value => String(value || '').replace(/[<>]/g, '');
@@ -252,8 +309,7 @@
         const data = await window.DAVIDAIEngine.reply(question, history.slice(0, -1));
         thinking.remove();
         const answer = data.answer || 'I could not form a useful answer. Please try asking another way.';
-        await typeMessage(answer);
-        speak(answer);
+        await typeMessage(answer, { speak: true });
         setStatus('OJO’S PORTFOLIO ASSISTANT');
         if (Array.isArray(data.sources) && data.sources.length) {
           addActions(data.sources.map(item => ({ label: String(item.title || 'Open source').slice(0, 42), url: item.url })));
@@ -268,14 +324,12 @@
     const fallback = answerQuestion(question);
     if (fallback.search) {
       const message = 'My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.';
-      await typeMessage(message);
-      speak(message);
+      await typeMessage(message, { speak: true });
       addActions(linkActions(question));
       return;
     }
     const message = fallback.text + ' (My advanced response service is temporarily unavailable.)';
-    await typeMessage(message);
-    speak(message);
+    await typeMessage(message, { speak: true });
     addActions(fallback.actions);
     } finally {
       isResponding = false;
