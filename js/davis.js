@@ -553,7 +553,8 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     const value = input.value;
-    if (!value.trim() || isResponding) return;
+    if ((!value.trim() && !pendingFiles.length) || isResponding) return;
+    if (pendingFiles.length) { setStatus('FILE ANALYSIS IS NOT CONNECTED YET'); return; }
     input.value = '';
     unlockAudio().catch(error => console.warn('Audio unlock deferred:', error));
     respond(value);
