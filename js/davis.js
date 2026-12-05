@@ -149,12 +149,13 @@
   }
 
   async function typeMessage(text, options = {}) {
+    const speak = options.speak && voiceEnabled;
+    const thinkingNode = options.thinkingNode || null;
     const node = document.createElement('div');
     node.className = 'david-ai-msg bot';
-    messages.appendChild(node);
-
-    const speak = options.speak && voiceEnabled;
     if (!speak) {
+      if (thinkingNode) thinkingNode.remove();
+      messages.appendChild(node);
       for (let i = 0; i < text.length; i++) {
         node.textContent = text.slice(0, i + 1);
         messages.scrollTop = messages.scrollHeight;
@@ -167,6 +168,7 @@
     // One complete TTS request for the full answer. Reveal the text against
     // the returned audio timeline; do not split or paraphrase the response.
     try {
+      // Keep the animated thinking indicator visible until the complete voice is ready.
       const wav = await generateSpeech(text);
       if (!audioContext || audioContext.state === 'closed') await unlockAudio();
       if (audioContext.state !== 'running') await audioContext.resume();
@@ -177,6 +179,8 @@
         return;
       }
 
+      if (thinkingNode) thinkingNode.remove();
+      messages.appendChild(node);
       const source = audioContext.createBufferSource();
       source.buffer = audioBuffer;
       source.connect(audioContext.destination);
@@ -205,6 +209,8 @@
       console.error('DAVID full-response speech failed:', error);
       panel.classList.remove('is-speaking');
       setStatus('VOICE UNAVAILABLE · SHOWING FULL TEXT');
+      if (thinkingNode) thinkingNode.remove();
+      messages.appendChild(node);
       node.textContent = text;
     }
 
@@ -346,9 +352,8 @@
     if (window.DAVIDAIEngine && typeof window.DAVIDAIEngine.reply === 'function') {
       try {
         const data = await window.DAVIDAIEngine.reply(question, history.slice(0, -1));
-        thinking.remove();
         const answer = data.answer || 'I could not form a useful answer. Please try asking another way.';
-        await typeMessage(answer, { speak: true });
+        await typeMessage(answer, { speak: true, thinkingNode: thinking });
         setStatus('OJO’S PORTFOLIO ASSISTANT');
         if (Array.isArray(data.sources) && data.sources.length) {
           addActions(data.sources.map(item => ({ label: String(item.title || 'Open source').slice(0, 42), url: item.url })));
@@ -359,18 +364,18 @@
       }
     }
 
-    thinking.remove();
     const fallback = answerQuestion(question);
     if (fallback.search) {
       const message = 'My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.';
-      await typeMessage(message, { speak: true });
+      await typeMessage(message, { speak: true, thinkingNode: thinking });
       addActions(linkActions(question));
       return;
     }
     const message = fallback.text + ' (My advanced response service is temporarily unavailable.)';
-    await typeMessage(message, { speak: true });
+    await typeMessage(message, { speak: true, thinkingNode: thinking });
     addActions(fallback.actions);
     } finally {
+      if (thinking.isConnected) thinking.remove();
       isResponding = false;
       setStatus('OJO’S PORTFOLIO ASSISTANT');
     }
