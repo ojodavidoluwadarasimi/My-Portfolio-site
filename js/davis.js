@@ -65,7 +65,7 @@
       body: JSON.stringify({ text })
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.audio) throw new Error(data.error || 'Gemini voice is unavailable.');
+    if (!response.ok || !data.audio) throw new Error((data.error || 'Gemini voice is unavailable.') + ' [HTTP ' + response.status + ']');
     const binary = atob(data.audio);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -178,7 +178,9 @@
       const wav = await generateSpeech(text);
       if (!audioContext || audioContext.state === 'closed') await unlockAudio();
       if (audioContext.state !== 'running') await audioContext.resume();
-      const audioBuffer = await audioContext.decodeAudioData(wav.slice(0));
+      let audioBuffer;
+      try { audioBuffer = await audioContext.decodeAudioData(wav.slice(0)); }
+      catch (decodeError) { throw new Error('Browser could not decode Gemini audio: ' + decodeError.message); }
       if (!voiceEnabled) {
         node.textContent = text;
         history.push({ role: 'assistant', content: text });
