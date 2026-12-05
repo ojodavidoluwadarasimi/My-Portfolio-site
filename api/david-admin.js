@@ -3,7 +3,7 @@ const ADMIN=String(process.env.DAVID_ADMIN_EMAIL||'').trim().toLowerCase();
 function send(res,status,data){res.status(status).setHeader('Content-Type','application/json').setHeader('Cache-Control','no-store');return res.end(JSON.stringify(data));}
 module.exports=async(req,res)=>{
  if(!['GET','POST'].includes(req.method))return send(res,405,{error:'Method not allowed'});
- const token=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+ const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
  if(!token)return send(res,401,{error:'Sign in required'});
  const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key||!ADMIN)return send(res,503,{error:'Admin backend environment is incomplete'});
