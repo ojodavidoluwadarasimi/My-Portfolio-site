@@ -504,7 +504,7 @@
         userNode.textContent=displayQuestion+'\n\n📎 '+names.join(', ');messageTools(userNode,'user',displayQuestion);
         persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
       }else persistDavidMessage('user',displayQuestion);
-      const needsStudio=/\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|generate (an )?(image|logo|poster|illustration)|design (an )?(image|logo|poster|illustration))\b/i.test(question);
+      const needsStudio=attachments.length>0 || /\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|frontend|build an app)\b/i.test(question) || (/\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b/i.test(question) && /\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(question));
       if(needsStudio||attachments.length){
         const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
         const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'DAVID workspace request failed.');
