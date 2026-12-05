@@ -636,11 +636,23 @@
         await persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
       }else await persistDavidMessage('user',displayQuestion);
       // Answer simple greetings immediately so they never depend on an API round-trip.
-      const isSimpleGreeting = !attachments.length && /^(hi|hello|hey|hiya|yo|good morning|good afternoon|good evening|how are you|what's up|whats up)[!.?,\\s]*$/i.test(question);
+      const isSimpleGreeting = !attachments.length && /^(hi|hello|hey|hiya|yo|good morning|good afternoon|good evening|how are you|what's up|whats up)[!.?,\s]*$/i.test(question);
       if (isSimpleGreeting) {
         const greetingAnswer = 'Hello! I’m here. What would you like to work on today?';
         await typeMessage(greetingAnswer,{speak:false,thinkingNode:thinking});
         return;
+      }
+      const finderIntent=/\b(show|find|see|view|example|examples|similar|matching)\b[\s\S]{0,80}\b(project|projects|work|website|store|school|shop|education|ecommerce)\b/i.test(question)
+        || /\b(project|projects|example|examples)\b/i.test(question);
+      if(finderIntent){
+        const q=clean(question);
+        const match=knowledge?.projects?.find(p=>p.topics.some(t=>q.includes(clean(t)))||q.includes(clean(p.name))
+          ||(p.name==='ScoreWise CBT Portal'&&/school|education|student|exam|cbt|course|learning/.test(q))
+          ||(p.name==='Kicks & Cuffs'&&/shop|store|ecommerce|e commerce|product|cart|inventory/.test(q)));
+        if(match){
+          await typeMessage('A relevant example is **'+match.name+'**. '+match.description+'\n\nThe project uses '+match.stack.join(', ')+'.',{speak:false,thinkingNode:thinking});
+          addActions([{label:'Open live project',url:match.live},{label:'View source code',url:match.github}]);return;
+        }
       }
       const planRecommendation=recommendPlan(question);
       if(planRecommendation){
