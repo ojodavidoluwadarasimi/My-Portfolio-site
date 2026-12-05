@@ -1,5 +1,5 @@
 // Server-side Gemini text-to-speech for DAVID. The API key never reaches the browser.
-const MODEL = 'gemini-2.5-flash-preview-tts';
+const MODEL = 'gemini-3.1-flash-tts-preview';
 const VOICE = 'Charon'; // Gemini's prebuilt masculine, informative voice.
 
 function send(res, status, body) {
