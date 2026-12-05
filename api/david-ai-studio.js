@@ -1,4 +1,6 @@
 const MODEL = 'gemini-3.1-flash-lite';
+// Paid checkout flow: prototypes are stored server-side until Paystack verifies payment.
+
 const MAX_BRIEF = 4000;
 
 function json(res, status, body) {
