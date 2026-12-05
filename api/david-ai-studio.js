@@ -56,16 +56,32 @@ module.exports=async function(req,res){
  const attachmentParts=[];for(const file of attachments)attachmentParts.push(await uploadGeminiFile(file,key));
  if(mode==='image'||(mode==='auto'&&/\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b/i.test(message)&&/\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(message))){
   const prompt='Create one polished, high-quality original image from this brief. Return an image, not instructions. If reference images are attached, use them as visual references and apply the requested edits. Brief: '+message;
-  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+IMAGE_MODEL+':generateContent?key='+encodeURIComponent(key),{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},...attachmentParts]}],generationConfig:{responseModalities:['TEXT','IMAGE'],imageConfig:{aspectRatio:'1:1'}}})
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error?.message||'Gemini image generation failed.');
-  const parts=(data.candidates||[]).flatMap(candidate=>candidate.content?.parts||[]);
-  const generated=parts.find(part=>part.inlineData?.data);
-  if(!generated)return json(res,502,{error:'The image model returned text but no image. Try a more specific prompt or try again.'});
-  return json(res,200,{answer:parts.filter(part=>part.text).map(part=>part.text).join('\n')||'Your image is ready.',artifact:{type:'image',data:generated.inlineData.data,mimeType:generated.inlineData.mimeType||'image/png'}});
+  let imageData=null,imageMime='image/png',imageText='';
+  if(attachmentParts.length){
+   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+IMAGE_MODEL+':generateContent?key='+encodeURIComponent(key),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},...attachmentParts]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:'1:1'}}})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error?.message||'Gemini image generation failed.');
+   const parts=(data.candidates||[]).flatMap(candidate=>candidate.content?.parts||[]);
+   const generated=parts.find(part=>part.inlineData?.data);
+   if(generated){imageData=generated.inlineData.data;imageMime=generated.inlineData.mimeType||imageMime;}
+   imageText=parts.filter(part=>part.text).map(part=>part.text).join('\\n');
+  }else{
+   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({model:IMAGE_MODEL,input:prompt})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error?.message||'Gemini image generation failed.');
+   const parts=(data.steps||[]).filter(step=>step.type==='model_output').flatMap(step=>step.content||[]);
+   const generated=parts.find(part=>part.type==='image'&&part.data);
+   if(generated){imageData=generated.data;imageMime=generated.mime_type||imageMime;}
+   imageText=parts.filter(part=>part.type==='text').map(part=>part.text||'').join('\\n');
+  }
+  if(!imageData)return json(res,502,{error:imageText||'Gemini completed the request without returning an image. Please try again.'});
+  return json(res,200,{answer:imageText||'Your image is ready.',artifact:{type:'image',data:imageData,mimeType:imageMime}});
  }
  let task=mode;if(task==='auto'){if(/\b(folder structure|project structure|architecture|directory tree|scaffold)\b/i.test(message))task='structure';else if(/\b(website|web app|landing page|prototype|homepage|frontend)\b/i.test(message))task='prototype';else task='chat';}
  if(task==='structure'){
