@@ -8,24 +8,13 @@ function send(res, status, body) {
   return res.status(status).json(body);
 }
 
-function pcmToCompactWav(pcm) {
-  // Gemini returns 24 kHz, signed 16-bit mono PCM. Convert to 12 kHz,
-  // unsigned 8-bit PCM to keep long voice replies below Vercel's 4.5 MB
-  // Function response limit while preserving a single continuous recording.
-  const inputSamples = Math.floor(pcm.length / 2);
-  const output = Buffer.alloc(Math.ceil(inputSamples / 2));
-  for (let out = 0, sample = 0; sample < inputSamples; out++, sample += 2) {
-    const first = pcm.readInt16LE(sample * 2);
-    const secondIndex = sample + 1;
-    const second = secondIndex < inputSamples ? pcm.readInt16LE(secondIndex * 2) : first;
-    const averaged = (first + second) / 2;
-    output[out] = Math.max(0, Math.min(255, Math.round(averaged / 256 + 128)));
-  }
-
-  const sampleRate = 12000, channels = 1, bitsPerSample = 8;
+function pcmToWav(pcm) {
+  // Gemini TTS returns 24 kHz, mono, signed 16-bit little-endian PCM.
+  // Preserve the native format for reliable browser decoding.
   const header = Buffer.alloc(44);
+  const sampleRate = 24000, channels = 1, bitsPerSample = 16;
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + output.length, 4);
+  header.writeUInt32LE(36 + pcm.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
   header.writeUInt32LE(16, 16);
@@ -36,8 +25,8 @@ function pcmToCompactWav(pcm) {
   header.writeUInt16LE(channels * bitsPerSample / 8, 32);
   header.writeUInt16LE(bitsPerSample, 34);
   header.write('data', 36);
-  header.writeUInt32LE(output.length, 40);
-  return Buffer.concat([header, output]);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
 }
 
 module.exports = async function handler(req, res) {
@@ -93,7 +82,7 @@ module.exports = async function handler(req, res) {
     if (!response.ok) {
       const detail = data.error?.message || 'Gemini speech generation failed.';
       const status = response.status === 429 ? 429 : 502;
-      return send(res, status, { error: detail });
+      return send(res, status, { error: detail, provider: 'Gemini TTS', model: MODEL });
     }
 
     const audioPart = (data.candidates || [])
@@ -119,6 +108,7 @@ module.exports = async function handler(req, res) {
       audioBytes: wav.length
     });
   } catch (error) {
-    return send(res, 502, { error: 'Gemini voice generation is temporarily unavailable.' });
+    console.error('DAVID Gemini TTS error:', error);
+    return send(res, 502, { error: String(error.message || 'Gemini voice generation failed.'), provider: 'Gemini TTS', model: MODEL });
   }
 };
