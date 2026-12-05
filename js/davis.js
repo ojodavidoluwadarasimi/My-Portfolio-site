@@ -344,7 +344,7 @@
   Object.values(pickers).forEach(p=>p.addEventListener('change',()=>{Array.from(p.files||[]).forEach(file=>{if(!pendingFiles.some(f=>f.name===file.name&&f.size===file.size))pendingFiles.push(file);});renderPendingFiles();p.value='';}));
   attachButton.addEventListener('click',()=>attachMenu.classList.toggle('is-open'));
   document.addEventListener('click',event=>{if(!attachMenu.contains(event.target)&&event.target!==attachButton)attachMenu.classList.remove('is-open');});
-  form.insertBefore(attachButton,micButton);form.insertBefore(attachMenu,form.firstChild);form.insertAdjacentElement('afterend',pendingBar);
+  form.insertBefore(attachButton,micButton);form.insertBefore(attachMenu,form.firstChild);form.insertBefore(pendingBar,form.firstChild);
   function addMessage(text, who) {
     const node = document.createElement('div');
     node.className = 'david-ai-msg ' + who;
@@ -501,7 +501,7 @@
       const attachments=await uploadPendingFiles();
       if(attachments.length){
         const names=attachments.map(f=>f.name);
-        userNode.textContent=displayQuestion+'\n\n📎 '+names.join(', ');
+        userNode.textContent=displayQuestion+'\n\n📎 '+names.join(', ');messageTools(userNode,'user',displayQuestion);
         persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
       }else persistDavidMessage('user',displayQuestion);
       const needsStudio=/\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|generate (an )?(image|logo|poster|illustration)|design (an )?(image|logo|poster|illustration))\b/i.test(question);
