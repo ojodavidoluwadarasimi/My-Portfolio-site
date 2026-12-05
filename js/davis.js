@@ -227,6 +227,7 @@
     }
 
     history.push({ role: 'assistant', content: text });
+    if (speak && status && status.textContent.startsWith('VOICE ERROR')) return;
     setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
   const includesAny = (text, terms) => terms.some(term => text.includes(term));
