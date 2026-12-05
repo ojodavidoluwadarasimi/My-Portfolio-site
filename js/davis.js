@@ -574,4 +574,5 @@
   });
 
   loadKnowledge();
+  initDavidStorage();
 })();
