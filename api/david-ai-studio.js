@@ -13,9 +13,11 @@ module.exports=async function(req,res){
  if(message.length<2)return json(res,400,{error:'Write a message for DAVID first.'});
  const history=(Array.isArray(body.history)?body.history:[]).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-10).map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.content.slice(0,3500)}]}));
  if(mode==='image'||(mode==='auto'&&/\b(generate|create|design|draw|make)\b.{0,50}\b(image|picture|illustration|poster|logo|artwork|visual)\b/i.test(message))){
-  const data=await generate([{role:'user',parts:[{text:'Create one polished, high-quality image based on this brief. Return the image itself, not merely a description. Brief: '+message}]}], 'You are DAVID, a professional visual designer. Create original visual artwork that follows the user brief.',IMAGE_MODEL,{responseModalities:['TEXT','IMAGE'],maxOutputTokens:1200});
-  const out=(data.candidates||[]).flatMap(c=>c.content?.parts||[]),image=out.find(p=>p.inlineData?.data);if(!image)return json(res,502,{error:'The image model returned no image. Try a more specific visual prompt.'});
-  return json(res,200,{answer:out.filter(p=>p.text).map(p=>p.text).join('\n')||'Your image is ready.',artifact:{type:'image',data:image.inlineData.data,mimeType:image.inlineData.mimeType||'image/png'}});
+  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error('Gemini is not configured. Add GEMINI_API_KEY in Vercel.');
+  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({model:IMAGE_MODEL,input:[{type:'text',text:'Create one polished, high-quality original image from this brief. Return the image itself. Brief: '+message}]})});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error?.message||'Gemini image generation failed.');
+  const out=(data.steps||[]).flatMap(step=>step.content||[]),image=out.find(p=>p.type==='image'&&p.data);if(!image)return json(res,502,{error:'The image model returned no image. Try a more specific visual prompt.'});
+  return json(res,200,{answer:out.filter(p=>p.type==='text').map(p=>p.text||'').join('\\n')||'Your image is ready.',artifact:{type:'image',data:image.data,mimeType:image.mime_type||'image/png'}});
  }
  let task=mode;if(task==='auto'){if(/\b(folder structure|project structure|architecture|directory tree|scaffold)\b/i.test(message))task='structure';else if(/\b(website|web app|landing page|prototype|homepage|frontend)\b/i.test(message))task='prototype';else task='chat';}
  if(task==='structure'){
