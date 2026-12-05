@@ -35,3 +35,32 @@ end; $$;
 drop trigger if exists david_message_updated_at on public.david_messages;
 create trigger david_message_updated_at after insert on public.david_messages
 for each row execute function public.set_david_conversation_updated_at();
+
+-- Private bucket for user attachments (50 MB per file).
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('david-attachments', 'david-attachments', false, 52428800)
+on conflict (id) do update set public = false, file_size_limit = 52428800;
+
+drop policy if exists "DAVID users upload own attachments" on storage.objects;
+create policy "DAVID users upload own attachments"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'david-attachments'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "DAVID users read own attachments" on storage.objects;
+create policy "DAVID users read own attachments"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'david-attachments'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "DAVID users delete own attachments" on storage.objects;
+create policy "DAVID users delete own attachments"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'david-attachments'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
