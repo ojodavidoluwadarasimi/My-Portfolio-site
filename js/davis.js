@@ -230,6 +230,60 @@
     if (speak && status && status.textContent.startsWith('VOICE ERROR')) return;
     setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
+
+  // Unified workspace tools live inside the existing DAVID assistant.
+  let studioMode = 'auto';
+  const studioLabels = {auto:'Chat',structure:'Project architecture',prototype:'Website prototype',image:'Image designer'};
+  const toolBar = document.createElement('div');
+  toolBar.className = 'david-ai-tools';
+  toolBar.setAttribute('aria-label','DAVID workspace tools');
+  Object.entries(studioLabels).forEach(([mode,label]) => {
+    const button=document.createElement('button'); button.type='button'; button.textContent=label;
+    button.dataset.mode=mode; button.classList.toggle('active',mode==='auto');
+    button.addEventListener('click',()=>{studioMode=mode;toolBar.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));setStatus(label.toUpperCase()+' MODE');input.focus();});
+    toolBar.appendChild(button);
+  });
+  const head=panel.querySelector('.david-ai-head'); head.insertAdjacentElement('afterend',toolBar);
+
+  function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
+  function fallbackCopy(value){const t=document.createElement('textarea');t.value=String(value);document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();}
+  function messageTools(node,role,value){
+    const row=document.createElement('div');row.className='david-ai-message-tools';
+    const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);row.appendChild(b);};
+    make('Copy',()=>copyText(value));
+    make('Edit',()=>{
+      const editor=document.createElement('textarea');editor.className='david-ai-edit';editor.value=value;
+      const save=document.createElement('button');save.type='button';save.textContent='Save';
+      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
+      const actions=document.createElement('div');actions.className='david-ai-message-tools';actions.append(save,cancel);
+      node.replaceChildren(editor,actions);editor.focus();
+      cancel.onclick=()=>{node.textContent=value;messageTools(node,role,value);};
+      save.onclick=()=>{const next=editor.value.trim();if(!next)return;node.textContent=next;messageTools(node,role,next);
+        const idx=[...messages.children].indexOf(node);
+        if(role==='user'){history=history.slice(0,Math.max(0,idx));history.push({role:'user',content:next});let n=node.nextElementSibling;while(n){const x=n.nextElementSibling;n.remove();n=x;}respondEdited(next);}
+        else {const i=history.findIndex((m,j)=>m.role==='assistant'&&m.content===value);if(i>=0)history[i].content=next;}
+      };
+    });
+    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling; if(!prev||!prev.classList.contains('user'))return;const prompt=prev.textContent;node.remove();history.pop();respondEdited(prompt);});
+    node.appendChild(row);
+  }
+  function respondEdited(prompt){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REWORKING RESPONSE');
+    fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:studioMode,history:history.slice(0,-1)})})
+    .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');if(d.artifact)renderStudioArtifact(d.artifact);return d.answer||'Your result is ready.';})
+    .then(answer=>typeMessage(answer,{speak:true,thinkingNode:thinking}))
+    .catch(e=>typeMessage('I could not complete that request. '+e.message,{thinkingNode:thinking}))
+    .finally(()=>{isResponding=false;setStatus('OJO’S PORTFOLIO ASSISTANT');});
+  }
+  function renderStudioArtifact(a){
+    const card=document.createElement('section');card.className='david-ai-artifact';
+    const title=document.createElement('strong');title.textContent=a.type==='tree'?'PROJECT STRUCTURE':a.type==='html'?'WEBSITE PREVIEW':'GENERATED IMAGE';card.appendChild(title);
+    const action=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;card.appendChild(b);};
+    const download=(blob,name)=>{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    if(a.type==='tree'){const pre=document.createElement('pre');pre.textContent=a.text||'';card.appendChild(pre);action('Copy structure',()=>copyText(a.text||''));action('Download TXT',()=>download(new Blob([a.text||''],{type:'text/plain'}),'project-structure.txt'));action('Download JSON',()=>download(new Blob([JSON.stringify(a.data||{},null,2)],{type:'application/json'}),'project-structure.json'));}
+    if(a.type==='html'){const frame=document.createElement('iframe');frame.title='Generated website prototype';frame.setAttribute('sandbox','allow-scripts');frame.srcdoc=a.html||'';card.appendChild(frame);action('Download HTML',()=>download(new Blob([a.html||''],{type:'text/html'}),'website-prototype.html'));}
+    if(a.type==='image'){const img=document.createElement('img');img.alt='Generated design';img.src='data:'+(a.mimeType||'image/png')+';base64,'+a.data;card.appendChild(img);action('Download image',()=>{const link=document.createElement('a');link.href=img.src;link.download='david-design.png';link.click();});}
+    messages.appendChild(card);messages.scrollTop=messages.scrollHeight;
+  }
   const includesAny = (text, terms) => terms.some(term => text.includes(term));
   const safe = value => String(value || '').replace(/[<>]/g, '');
 
@@ -362,6 +416,19 @@
     setStatus('THINKING · PREPARING A RESPONSE');
 
     try {
+    if (studioMode !== 'auto') {
+      try {
+        const response = await fetch('/api/david-ai-studio', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,mode:studioMode,history:history.slice(0,-1)})});
+        const data = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(data.error || 'DAVID workspace request failed.');
+        if (data.artifact) renderStudioArtifact(data.artifact);
+        await typeMessage(data.answer || 'Your result is ready.', {speak:true,thinkingNode:thinking});
+        return;
+      } catch(error) {
+        await typeMessage('I could not complete that request. '+String(error.message||'Please try again.'), {thinkingNode:thinking});
+        return;
+      }
+    }
     if (window.DAVIDAIEngine && typeof window.DAVIDAIEngine.reply === 'function') {
       try {
         const data = await window.DAVIDAIEngine.reply(question, history.slice(0, -1));
