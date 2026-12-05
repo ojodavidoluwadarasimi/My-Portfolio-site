@@ -90,7 +90,13 @@
     if (welcomed) return;
     welcomed = true;
     const greeting = 'Hello, welcome! I’m DAVID, Ojo’s virtual assistant. I can tell you about his projects, technical skills, services, and how to work with him. What would you like to know?';
-    typeMessage(greeting, { speak: true });
+    const thinking = showThinking();
+    setStatus('DAVID IS GETTING READY');
+    typeMessage(greeting, { speak: true, thinkingNode: thinking }).catch(error => {
+      console.error('DAVID welcome failed:', error);
+      if (thinking.isConnected) thinking.remove();
+      setStatus('WELCOME VOICE UNAVAILABLE · ASK A QUESTION TO RETRY');
+    });
   }
 
   function setupVoiceInput() {
@@ -181,6 +187,10 @@
 
       if (thinkingNode) thinkingNode.remove();
       messages.appendChild(node);
+      // Re-activate the audio output immediately before playback. Mobile browsers
+      // can suspend an AudioContext while the network TTS request is pending.
+      if (audioContext.state !== 'running') await audioContext.resume();
+      if (audioContext.state !== 'running') throw new Error('Audio output is suspended by the browser. Tap the sound icon and try again.');
       const source = audioContext.createBufferSource();
       source.buffer = audioBuffer;
       source.connect(audioContext.destination);
@@ -208,7 +218,7 @@
     } catch (error) {
       console.error('DAVID full-response speech failed:', error);
       panel.classList.remove('is-speaking');
-      setStatus('VOICE UNAVAILABLE · SHOWING FULL TEXT');
+      setStatus('VOICE ERROR · ' + String(error.message || 'Playback unavailable').slice(0, 90));
       if (thinkingNode) thinkingNode.remove();
       messages.appendChild(node);
       node.textContent = text;
@@ -382,6 +392,8 @@
   }
 
   function open() {
+    // Create/resume audio synchronously from the launch-button gesture so
+    // mobile autoplay policies permit the later Gemini voice playback.
     unlockAudio().catch(error => console.warn('Audio unlock deferred:', error));
     panel.classList.add('is-open');
     launch.setAttribute('aria-expanded', 'true');
