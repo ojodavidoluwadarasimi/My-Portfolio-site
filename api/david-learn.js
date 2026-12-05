@@ -3,8 +3,8 @@ function send(res,status,data){res.status(status).setHeader('Content-Type','appl
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
-  const {message,answer,conversationId}=req.body||{};
-  if(typeof message!=='string'||typeof answer!=='string'||message.length<8||answer.length<30||message.length>5000||answer.length>8000)return send(res,400,{error:'Conversation is too short or too long to review.'});
+  const origin=req.headers.origin,host=req.headers.host;if(origin&&host&&new URL(origin).host!==host)return send(res,403,{error:'Request origin not allowed'});\n  const {message,answer,conversationId}=req.body||{};
+  if(typeof message!=='string'||typeof answer!=='string'||message.length<15||answer.length<30||message.length>5000||answer.length>8000)return send(res,400,{error:'Conversation is too short or too long to review.'});
   const key=process.env.GEMINI_API_KEY,url=process.env.SUPABASE_URL,srv=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!key||!url||!srv)return send(res,503,{error:'Learning service is not configured.'});
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Extract at most 3 reusable factual knowledge candidates from this user question and assistant answer. Only capture general, verifiable knowledge that would help answer similar questions. Do not extract personal data, credentials, secrets, opinions, transient facts, or unsupported claims. Return JSON array only, each item {title,content}. If none, return [].\nQUESTION:\n'+message+'\nANSWER:\n'+answer}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1,maxOutputTokens:700}})});
