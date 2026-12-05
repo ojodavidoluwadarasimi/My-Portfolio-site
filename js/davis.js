@@ -588,7 +588,7 @@
       const isSimpleGreeting = !attachments.length && /^(hi|hello|hey|hiya|yo|good morning|good afternoon|good evening|how are you|what's up|whats up)[!.?,\\s]*$/i.test(question);
       if (isSimpleGreeting) {
         const greetingAnswer = 'Hello! I’m here. What would you like to work on today?';
-        await typeMessage(greetingAnswer,{speak:true,thinkingNode:thinking});
+        await typeMessage(greetingAnswer,{speak:false,thinkingNode:thinking});
         return;
       }
       // Route normal conversation through DAVID Chat. Studio is reserved
