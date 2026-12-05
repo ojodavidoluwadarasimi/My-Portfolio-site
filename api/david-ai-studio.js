@@ -2,6 +2,21 @@ const MODEL='gemini-3.1-flash-lite';
 const IMAGE_MODEL='gemini-3.1-flash-image';
 const {createClient}=require('@supabase/supabase-js');
 async function approvedLearning(){try{if(!process.env.SUPABASE_URL||!process.env.SUPABASE_SERVICE_ROLE_KEY)return '';const sb=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});const r=await sb.from('david_knowledge').select('title,content').eq('status','approved').order('reviewed_at',{ascending:false}).limit(25);if(r.error)return '';return r.data?.length?'\\n\\nADMIN-APPROVED LEARNED KNOWLEDGE (supporting context; do not override stronger verified facts):\\n'+JSON.stringify(r.data):''}catch(e){console.warn('Approved knowledge unavailable:',e);return ''}}
+async function logDavidIssue({provider='internal',operation='chat',message='',error,status=null,metadata={}}){
+ try{
+  if(!process.env.SUPABASE_URL||!process.env.SUPABASE_SERVICE_ROLE_KEY)return;
+  const sb=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+  const raw=error&&error.stack?String(error.stack):'';
+  const result=await sb.from('david_issue_logs').insert({
+   provider,operation,severity:status===401||status===403?'warning':'error',
+   user_message:String(message||'').slice(0,2000),
+   error_message:String(error?.message||error||'Unknown error').slice(0,3000),
+   error_stack:raw.slice(0,8000),http_status:status,
+   metadata:metadata&&typeof metadata==='object'?metadata:{}
+  });
+  if(result.error)console.error('DAVID issue log insert failed:',result.error.message);
+ }catch(logError){console.error('DAVID issue logger failed:',logError);}
+}
 function json(res,status,body){res.status(status).setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.send(JSON.stringify(body));}
 function extract(text){const s=String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');try{return JSON.parse(s)}catch(_){}const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1));throw new Error('DAVID returned an invalid project package. Please try again.');}
 async function generate(contents,system,model=MODEL,config={}){const key=process.env.GEMINI_API_KEY;if(!key)throw new Error('Gemini is not configured. Add GEMINI_API_KEY in Vercel.');const endpoint='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key);const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:system?{parts:[{text:system}]}:undefined,contents,generationConfig:{temperature:.65,maxOutputTokens:config.maxOutputTokens||7000,...config}})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error?.message||'Gemini request failed.');return data;}
@@ -60,10 +75,10 @@ module.exports=async function(req,res){
   const prompt='Create a polished, high-quality image. Follow this brief closely: '+message;
   const endpoint='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(accountId)+'/ai/run/@cf/black-forest-labs/flux-1-schnell';
   const response=await fetch(endpoint,{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt,steps:4})});
-  if(!response.ok){const raw=await response.text().catch(()=>'' );let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.errors?.map(x=>x.message).join('; ')||parsed.messages?.join('; ')||raw;}catch(_){}throw new Error('Cloudflare image generation failed (HTTP '+response.status+'): '+String(detail||'Unknown provider error').slice(0,500));}
+  if(!response.ok){const raw=await response.text().catch(()=>'' );let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.errors?.map(x=>x.message).join('; ')||parsed.messages?.join('; ')||raw;}catch(_){}const failure=new Error('Cloudflare image generation failed: '+String(detail||'Unknown provider error').slice(0,500));failure.status=response.status;failure.provider='cloudflare';failure.operation='image-generation';throw failure;}
   const data=await response.json().catch(()=>({}));
   const imageData=data.result?.image||data.image;
-  if(!imageData)throw new Error('Cloudflare returned no image data. Please try again.');
+  if(!imageData){const failure=new Error('Cloudflare returned a successful response without image data.');failure.provider='cloudflare';failure.operation='image-generation';throw failure;}
   return json(res,200,{answer:'Your image is ready.',artifact:{type:'image',data:imageData,mimeType:'image/jpeg'}});
  }
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error('Gemini is not configured. Add GEMINI_API_KEY in Vercel.');
@@ -84,5 +99,5 @@ module.exports=async function(req,res){
  const learned=await approvedLearning();const system='You are DAVID, a capable conversational AI inside a unified assistant workspace. Answer naturally and helpfully. You can help with software engineering, planning, debugging, product design and general questions. Do not claim to have executed code, deployed sites, accessed accounts or generated files unless the tool actually did so. Be accurate, clear and concise.'+learned;
  const contents=history.concat([{role:'user',parts:[{text:(message||'Please analyse the attached file(s).')+'\\n\\nAttached files: '+attachments.map(f=>f.name).join(', ')},...attachmentParts]}]);const data=await generate(contents,system,MODEL,{maxOutputTokens:3500});
  const answer=partsText(data);if(!answer)throw new Error('DAVID returned an empty response.');return json(res,200,{answer});
- }catch(error){console.error('DAVID Project Studio:',error);const message=String(error.message||'');const safe=/Gemini is not configured|quota|rate|429|403|API key|not found|not supported/i.test(message)?message:'DAVID could not complete that request. Please try again.';return json(res,500,{error:safe});}
+ }catch(error){const provider=error.provider||(String(error.message||'').toLowerCase().includes('gemini')?'gemini':'internal');const operation=error.operation||(mode==='image'?'image-generation':mode==='prototype'?'prototype':mode==='structure'?'architecture':'chat');await logDavidIssue({provider,operation,message,error,status:error.status||500,metadata:{mode,attachmentCount:attachments.length,requestId:String(req.headers['x-vercel-id']||'').slice(0,160)}});console.error('DAVID request failed:',{provider,operation,status:error.status||500,message:String(error.message||error).slice(0,500)});return json(res,500,{error:'DAVID is temporarily unable to complete that request. Please try again shortly.'});}
 };
