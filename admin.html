@@ -1,1 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DAVID Control Centre</title><link rel="stylesheet" href="css/david-admin.css"></head><body><main class="shell"><aside><div class="brand">D<span>·</span> CONTROL</div><nav><button class="active" data-tab="overview">Overview</button><button data-tab="conversations">Conversations</button><button data-tab="learning">Learning review</button><button data-tab="payments">Payments</button><button data-tab="issues">System issues</button></nav><p>PRIVATE ADMINISTRATION</p></aside><section class="main"><header><div><small>OJO DAVID / ADMINISTRATION</small><h1>Control centre</h1></div><button id="logout" class="ghost">Sign out</button></header><section id="login" class="login card"><h2>Administrator sign in</h2><p>Only the configured administrator email is authorised.</p><input id="email" type="email" placeholder="Administrator email"><input id="password" type="password" placeholder="Supabase password"><button id="signin">Sign in securely</button><p id="notice"></p></section><section id="app" hidden><div id="stats" class="stats"></div><section id="overview" class="view"><div class="card"><h2>Recent conversations</h2><div id="recent"></div></div></section><section id="conversations" class="view" hidden><div class="card"><h2>Conversation activity</h2><div id="chats"></div><div id="conversation-detail"></div></div></section><section id="learning" class="view" hidden><div class="card"><h2>Knowledge approval queue</h2><p>Review extracted knowledge before it becomes part of DAVID's trusted knowledge base.</p><div id="learn"></div></div></section><section id="payments" class="view" hidden><div class="card"><h2>One-time payment history</h2><p>Payments are recorded only after Paystack verifies the transaction.</p><div id="payment-list"></div></div><section id="issues" class="view" hidden><div class="card"><h2>System issues & diagnostics</h2><p>Private provider and runtime failures. Technical details are visible only in this administrator portal.</p><div id="issues-list"></div></div></section></section></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/david-ai-config.js"></script><script src="js/david-admin.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d0c">
+  <title>Admin Portal | Ojo David</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="css/david-admin.css">
+</head>
+<body>
+  <main class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="admin.html" aria-label="Admin Portal home">ADMIN <span>PORTAL</span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav aria-label="Admin navigation">
+        <button class="active" data-tab="overview"><span class="nav-icon">▦</span>Overview</button>
+        <button data-tab="conversations"><span class="nav-icon">▤</span>Conversations</button>
+        <button data-tab="learning"><span class="nav-icon">✳</span>Learning review</button>
+        <button data-tab="payments"><span class="nav-icon">◈</span>Payments</button>
+        <button data-tab="issues"><span class="nav-icon">⚑</span>System issues</button>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span> PRIVATE ADMINISTRATION</div>
+    </aside>
+
+    <section class="main">
+      <header class="topbar">
+        <div><small>OJO DAVID / ADMINISTRATION</small><h1>Admin Portal</h1></div>
+        <button id="logout" class="ghost">Sign out <span aria-hidden="true">↗</span></button>
+      </header>
+
+      <section id="login" class="login card" aria-labelledby="login-title">
+        <div class="login-mark">A<span>·</span>P</div>
+        <small class="eyebrow">SECURE ADMINISTRATION</small>
+        <h2 id="login-title">Administrator sign in</h2>
+        <p>Sign in with the authorised administrator account to access conversations, learning activity, payments and system diagnostics.</p>
+        <label for="email">Administrator email</label>
+        <input id="email" type="email" autocomplete="username" placeholder="Email address">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Your password">
+        <button id="signin">Sign in securely <span aria-hidden="true">→</span></button>
+        <p id="notice" role="alert" aria-live="polite"></p>
+        <small class="login-foot">AUTHORISED ACCESS ONLY</small>
+      </section>
+
+      <section id="app" hidden>
+        <div id="stats" class="stats"></div>
+        <section id="overview" class="view">
+          <div class="section-heading"><div><small class="eyebrow">YOUR ACTIVITY</small><h2>Recent conversations</h2></div><button class="text-button" data-go-tab="conversations">View all <span>→</span></button></div>
+          <div class="card"><div id="recent" class="data-list"></div></div>
+        </section>
+        <section id="conversations" class="view" hidden>
+          <div class="section-heading"><div><small class="eyebrow">VISITOR ACTIVITY</small><h2>Conversations</h2><p>Questions visitors have asked DAVID AI.</p></div></div>
+          <div class="card"><div id="chats" class="data-list"></div><div id="conversation-detail" class="conversation-detail"></div></div>
+        </section>
+        <section id="learning" class="view" hidden>
+          <div class="section-heading"><div><small class="eyebrow">KNOWLEDGE QUALITY</small><h2>Learning review</h2><p>Approve useful extracted knowledge before DAVID can rely on it.</p></div></div>
+          <div class="card"><div id="learn" class="data-list"></div></div>
+        </section>
+        <section id="payments" class="view" hidden>
+          <div class="section-heading"><div><small class="eyebrow">REVENUE</small><h2>Payments</h2><p>One-time payments verified by Paystack.</p></div></div>
+          <div class="card"><div id="payment-list" class="data-list"></div></div>
+        </section>
+        <section id="issues" class="view" hidden>
+          <div class="section-heading"><div><small class="eyebrow">PRIVATE DIAGNOSTICS</small><h2>System issues</h2><p>Provider failures and technical diagnostics are visible only here, not in the visitor chat.</p></div></div>
+          <div class="card"><div id="issues-list"></div></div>
+        </section>
+      </section>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/david-ai-config.js"></script>
+  <script src="js/david-admin.js"></script>
+</body>
+</html>
