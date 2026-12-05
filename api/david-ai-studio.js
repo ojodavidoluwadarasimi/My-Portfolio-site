@@ -19,12 +19,23 @@ async function uploadGeminiFile(file,key){
  if(!start.ok)throw new Error(startData.error?.message||'Gemini could not start the file upload.');
  const uploadUrl=start.headers.get('x-goog-upload-url');
  if(!uploadUrl)throw new Error('Gemini did not return a resumable upload URL.');
- const done=await fetch(uploadUrl,{method:'POST',headers:{'Content-Length':String(bytes.length),'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize','Content-Type':mime},body:bytes});
+ const done=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Length':String(bytes.length),'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize','Content-Type':mime},body:bytes});
  const result=await done.json().catch(()=>({}));
  if(!done.ok)throw new Error(result.error?.message||'Gemini could not finish uploading '+file.name+'.');
  let resource=result.file||result;
- if(!resource.uri&&resource.name){const check=await fetch('https://generativelanguage.googleapis.com/v1beta/'+resource.name,{headers:{'x-goog-api-key':key}});const checked=await check.json().catch(()=>({}));if(check.ok)resource=checked;}
+ if(resource.name){
+  for(let attempt=0;attempt<30;attempt++){
+   const check=await fetch('https://generativelanguage.googleapis.com/v1beta/'+resource.name,{headers:{'x-goog-api-key':key}});
+   const checked=await check.json().catch(()=>({}));
+   if(!check.ok)throw new Error(checked.error?.message||'Gemini could not inspect '+file.name+'.');
+   resource=checked;
+   if(resource.state==='ACTIVE')break;
+   if(resource.state==='FAILED')throw new Error('Gemini could not process '+file.name+'.');
+   await new Promise(resolve=>setTimeout(resolve,2000));
+  }
+ }
  if(!resource.uri)throw new Error('Gemini did not provide a usable file reference for '+file.name+'.');
+ if(resource.state&&resource.state!=='ACTIVE')throw new Error('Gemini is still processing '+file.name+'. Please retry in a moment.');
  return {fileData:{mimeType:resource.mimeType||mime,fileUri:resource.uri}};
 }
 
