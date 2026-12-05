@@ -77,9 +77,10 @@ module.exports=async function(req,res){
   const response=await fetch(endpoint,{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt,steps:4})});
   if(!response.ok){const raw=await response.text().catch(()=>'' );let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.errors?.map(x=>x.message).join('; ')||parsed.messages?.join('; ')||raw;}catch(_){}const failure=new Error('Cloudflare image generation failed: '+String(detail||'Unknown provider error').slice(0,500));failure.status=response.status;failure.provider='cloudflare';failure.operation='image-generation';throw failure;}
   const data=await response.json().catch(()=>({}));
-  const imageData=data.result?.image||data.image;
-  if(!imageData){const failure=new Error('Cloudflare returned a successful response without image data.');failure.provider='cloudflare';failure.operation='image-generation';throw failure;}
-  return json(res,200,{answer:'Your image is ready.',artifact:{type:'image',data:imageData,mimeType:'image/jpeg'}});
+  const imageData=typeof data.result==='string'?data.result:(data.result?.image||data.image||data.result?.data);
+  if(!imageData){const failure=new Error('Cloudflare returned a successful response without image data. Response shape: '+JSON.stringify(Object.keys(data.result||data)));failure.provider='cloudflare';failure.operation='image-generation';throw failure;}
+  const imageMime=typeof data.result==='object'&&(data.result?.mime_type||data.result?.mimeType)?(data.result.mime_type||data.result.mimeType):'image/png';
+  return json(res,200,{answer:'Your image is ready.',artifact:{type:'image',data:imageData,mimeType:imageMime}});
  }
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error('Gemini is not configured. Add GEMINI_API_KEY in Vercel.');
  const attachmentParts=[];for(const file of attachments)attachmentParts.push(await uploadGeminiFile(file,key));
