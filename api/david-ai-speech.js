@@ -94,7 +94,7 @@ module.exports = async function handler(req, res) {
     // Gemini TTS returns raw 24 kHz, 16-bit, mono PCM audio.
     const pcm = Buffer.from(audioPart.inlineData.data, 'base64');
     if (!pcm.length) return send(res, 502, { error: 'Gemini returned an empty audio stream.' });
-    const wav = pcmToCompactWav(pcm);
+    const wav = pcmToWav(pcm);
     const encodedAudio = wav.toString('base64');
     if (encodedAudio.length > 4_000_000) {
       return send(res, 413, { error: 'This reply is too long for one audio response. Please shorten the question so DAVID can speak the complete answer.' });
