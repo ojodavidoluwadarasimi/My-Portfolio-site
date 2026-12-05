@@ -273,7 +273,7 @@
     fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:'auto',history:history.slice(0,-1)})})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');if(d.artifact)renderStudioArtifact(d.artifact);return d.answer||'Your result is ready.';})
     .then(answer=>{typeMessage(answer,{speak:true,thinkingNode:thinking});queueLearning(prompt,answer);})
-    .catch(e=>typeMessage('I could not complete that request. '+e.message,{thinkingNode:thinking}))
+    .catch(e=>{console.error('DAVID edited request failed:',e);return typeMessage('I’m sorry, I couldn’t complete that just now. Please try again in a moment.',{thinkingNode:thinking});})
     .finally(()=>{isResponding=false;setStatus('OJO’S PORTFOLIO ASSISTANT');});
   }
   function renderStudioArtifact(a){
@@ -514,7 +514,7 @@
       if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
       return;
     }catch(error){
-      await typeMessage('I could not complete that request. '+String(error.message||'Please try again.'),{thinkingNode:thinking});
+      console.error('DAVID request failed (private browser diagnostics):',error);await typeMessage('I’m sorry, I couldn’t complete that just now. Please try again in a moment.',{thinkingNode:thinking});
     }finally{
       if(thinking.isConnected)thinking.remove();isResponding=false;setStatus('OJO’S PORTFOLIO ASSISTANT');
     }
