@@ -167,7 +167,7 @@
         messages.scrollTop = messages.scrollHeight;
         await sleep(text[i] === ',' ? 35 : 5);
       }
-      history.push({ role: 'assistant', content: text });
+      history.push({ role: 'assistant', content: text });\n      persistDavidMessage('assistant', text);
       messageTools(node, 'assistant', text);
       return;
     }
@@ -339,7 +339,7 @@
     messages.appendChild(node);
     messageTools(node, who === 'user' ? 'user' : 'assistant', text);
     messages.scrollTop = messages.scrollHeight;
-    history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });\n    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);
+    history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });\n    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);\n    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);
   }
 
   function addActions(actions) {
