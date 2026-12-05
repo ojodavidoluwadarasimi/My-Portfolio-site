@@ -304,7 +304,7 @@
       if(saved){const found=await davidSupabase.from('david_conversations').select('id').eq('id',saved).maybeSingle();if(!found.error&&found.data)davidConversationId=saved;}
       if(davidConversationId){
         const rows=await davidSupabase.from('david_messages').select('role,content').eq('conversation_id',davidConversationId).order('created_at',{ascending:true}).limit(100);
-        if(!rows.error&&rows.data?.length&&!history.length){history=rows.data.map(x=>({role:x.role,content:x.content}));messages.replaceChildren();rows.data.forEach(x=>{const el=document.createElement('div');el.className='david-ai-msg '+(x.role==='user'?'user':'bot');el.textContent=x.content;messages.appendChild(el);messageTools(el,x.role,x.content);});messages.scrollTop=messages.scrollHeight;welcomed=true;}
+        if(!rows.error&&rows.data?.length&&!history.length){const isInternalFailure=value=>/quota exceeded|generativelanguage\.googleapis\.com|aistudio\.google\.com\/docs\/rate-limits|ai\.dev\/rate-limit|CLOUDFLARE_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|stack trace|Gemini request failed/i.test(String(value||''));const restored=rows.data.map(x=>({role:x.role,content:x.role==='assistant'&&isInternalFailure(x.content)?'I’m sorry, I couldn’t complete that request. Please try again in a moment.':x.content}));history=restored;messages.replaceChildren();restored.forEach(x=>{const el=document.createElement('div');el.className='david-ai-msg '+(x.role==='user'?'user':'bot');el.textContent=x.content;messages.appendChild(el);messageTools(el,x.role,x.content);});messages.scrollTop=messages.scrollHeight;welcomed=true;}
       }
       setStatus('CONVERSATION SYNCED');
     })().catch(err=>{console.warn('DAVID storage:',err);setStatus('CHAT HISTORY NOT READY');return null;});
