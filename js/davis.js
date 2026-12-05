@@ -340,7 +340,7 @@
     const item=document.createElement('button');item.type='button';item.setAttribute('role','menuitem');item.innerHTML='<span class="attach-icon">'+icon+'</span><span>'+label+'</span>';
     item.addEventListener('click',()=>{attachMenu.classList.remove('is-open');if(pickers[key])pickers[key].click();else setStatus('PLUGINS NOT CONNECTED YET');});attachMenu.appendChild(item);
   });
-  function renderPendingFiles(){pendingBar.replaceChildren();pendingBar.classList.toggle('has-files',pendingFiles.length>0);pendingFiles.forEach((file,index)=>{const chip=document.createElement('div');chip.className='david-ai-file-chip';const label=document.createElement('span');label.textContent=file.name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.onclick=()=>{pendingFiles.splice(index,1);renderPendingFiles();};chip.append(label,remove);pendingBar.appendChild(chip);});}
+  function renderPendingFiles(){pendingBar.replaceChildren();pendingBar.classList.toggle('has-files',pendingFiles.length>0);pendingFiles.forEach((file,index)=>{const chip=document.createElement('div');chip.className='david-ai-file-chip';if(file.type&&file.type.startsWith('image/')){const preview=document.createElement('img');preview.className='david-ai-file-preview';preview.alt=file.name;preview.src=URL.createObjectURL(file);chip.appendChild(preview);}const label=document.createElement('span');label.textContent=file.name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.onclick=()=>{pendingFiles.splice(index,1);renderPendingFiles();};chip.append(label,remove);pendingBar.appendChild(chip);});}
   Object.values(pickers).forEach(p=>p.addEventListener('change',()=>{Array.from(p.files||[]).forEach(file=>{if(!pendingFiles.some(f=>f.name===file.name&&f.size===file.size))pendingFiles.push(file);});renderPendingFiles();p.value='';}));
   attachButton.addEventListener('click',()=>attachMenu.classList.toggle('is-open'));
   document.addEventListener('click',event=>{if(!attachMenu.contains(event.target)&&event.target!==attachButton)attachMenu.classList.remove('is-open');});
@@ -484,7 +484,7 @@
     pendingFiles.splice(0,pendingFiles.length);renderPendingFiles();return uploaded;
   }
 
-  async function respond(raw) {
+  function queueLearning(question,answer){if(!question||!answer)return;initDavidStorage().then(()=>fetch('/api/david-learn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,answer,conversationId:davidConversationId||null})})).catch(error=>console.warn('DAVID learning queue:',error));}\n\n  async function respond(raw) {
     const question=safe(raw).trim();
     if((!question&&!pendingFiles.length)||isResponding)return;
     isResponding=true;
@@ -507,12 +507,12 @@
         const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
         const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'DAVID workspace request failed.');
         if(data.artifact)renderStudioArtifact(data.artifact);
-        await typeMessage(data.answer||'Your result is ready.',{speak:true,thinkingNode:thinking});return;
+        const finalAnswer=data.answer||'Your result is ready.';await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});queueLearning(question,finalAnswer);return;
       }
       if(window.DAVIDAIEngine&&typeof window.DAVIDAIEngine.reply==='function'){
         try{
           const data=await window.DAVIDAIEngine.reply(question,history.slice(0,-1));
-          await typeMessage(data.answer||'I could not form a useful answer. Please try asking another way.',{speak:true,thinkingNode:thinking});
+          const finalAnswer=data.answer||'I could not form a useful answer. Please try asking another way.';await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});queueLearning(question,finalAnswer);
           if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
           return;
         }catch(error){console.error('DAVID AI request failed:',error);}
@@ -574,7 +574,7 @@
     event.preventDefault();
     const value = input.value;
     if ((!value.trim() && !pendingFiles.length) || isResponding) return;
-    if (pendingFiles.length) { setStatus('FILE ANALYSIS IS NOT CONNECTED YET'); return; }
+    
     input.value = '';
     unlockAudio().catch(error => console.warn('Audio unlock deferred:', error));
     respond(value);
