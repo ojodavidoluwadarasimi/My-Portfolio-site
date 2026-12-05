@@ -118,3 +118,19 @@ html.david-ai-fullscreen-open{overflow:hidden}
   box-shadow:0 0 0 4px var(--acc-soft),0 0 20px rgba(0,230,130,.28)!important;
   animation:david-ai-pulse 1s ease-in-out infinite!important;
 }
+
+
+/* Unified DAVID workspace tools and message actions */
+.david-ai-tools{display:flex;gap:7px;overflow-x:auto;padding:10px 13px;border-bottom:1px solid var(--line);background:var(--bg);scrollbar-width:thin}
+.david-ai-tools button,.david-ai-message-tools button,.david-ai-artifact button{flex:0 0 auto;border:1px solid var(--line-2);border-radius:999px;background:var(--bg-2);color:var(--text);padding:7px 10px;font:10px var(--body);cursor:pointer}
+.david-ai-tools button.active,.david-ai-tools button:hover,.david-ai-message-tools button:hover,.david-ai-artifact button:hover{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.david-ai-message-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.david-ai-message-tools button{font-size:9px;padding:5px 9px}
+.david-ai-edit{display:block;width:100%;min-height:100px;resize:vertical;border:1px solid var(--acc);border-radius:10px;background:var(--bg-2);color:var(--text);padding:10px;font:12px/1.6 var(--body)}
+.david-ai-artifact{align-self:stretch;max-width:100%;padding:12px;border:1px solid var(--line-2);border-radius:13px;background:var(--bg-2);color:var(--text);font:11px/1.6 var(--body);overflow:hidden}
+.david-ai-artifact strong{display:block;margin-bottom:9px;color:var(--acc);font:10px var(--mono);letter-spacing:.08em}
+.david-ai-artifact pre{max-height:330px;overflow:auto;white-space:pre;font:10px/1.6 var(--mono);padding:10px;border-radius:9px;background:var(--bg)}
+.david-ai-artifact iframe{display:block;width:100%;height:420px;border:1px solid var(--line);border-radius:9px;background:white}
+.david-ai-artifact img{display:block;max-width:100%;height:auto;border-radius:9px;margin:8px 0}
+.david-ai-artifact button{margin:9px 7px 0 0}
+@media(max-width:520px){.david-ai-tools{padding:9px 10px}.david-ai-tools button{font-size:9px;padding:7px 9px}.david-ai-artifact iframe{height:340px}}
