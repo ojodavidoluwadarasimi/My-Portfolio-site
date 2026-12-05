@@ -1,5 +1,5 @@
 // Server-side Gemini text-to-speech for DAVID. The API key never reaches the browser.
-const MODEL = 'gemini-3.1-flash-tts-preview';
+const MODEL = 'gemini-3.8-flash-tts';
 const VOICE = 'Charon'; // Gemini's prebuilt masculine, informative voice.
 
 function send(res, status, body) {
@@ -95,21 +95,30 @@ module.exports = async function handler(req, res) {
       return send(res, 502, { error: 'Gemini returned no audio (finish reason: ' + finishReason + '). Please try again.', model: MODEL, finishReason });
     }
 
-    // Gemini TTS returns raw 24 kHz, 16-bit, mono PCM audio.
-    const pcm = Buffer.from(audioPart.inlineData.data, 'base64');
-    if (!pcm.length) return send(res, 502, { error: 'Gemini returned an empty audio stream.' });
-    const wav = pcmToWav(pcm);
+    // Gemini 3.8 TTS returns WAV by default. Preserve that WAV header;
+    // only wrap raw PCM when the provider explicitly returns PCM audio.
+    const providerMime = String(audioPart.inlineData.mimeType || '').toLowerCase();
+    const audioBytes = Buffer.from(audioPart.inlineData.data, 'base64');
+    if (!audioBytes.length) return send(res, 502, { error: 'Gemini returned an empty audio stream.' });
+
+    const isWav = providerMime.includes('wav') ||
+      (audioBytes.length >= 12 && audioBytes.toString('ascii', 0, 4) === 'RIFF' &&
+       audioBytes.toString('ascii', 8, 12) === 'WAVE');
+    const wav = isWav ? audioBytes : pcmToWav(audioBytes);
     const encodedAudio = wav.toString('base64');
     if (encodedAudio.length > 4_000_000) {
       return send(res, 413, { error: 'This reply is too long for one audio response. Please shorten the question so DAVID can speak the complete answer.' });
     }
 
+    const dataSize = isWav && wav.length >= 44 ? wav.readUInt32LE(40) : audioBytes.length;
+    const durationSeconds = Math.round((dataSize / 2 / 24000) * 10) / 10;
     return send(res, 200, {
       audio: encodedAudio,
       mimeType: 'audio/wav',
       voice: VOICE,
-      durationSeconds: Math.round((pcm.length / 2 / 24000) * 10) / 10,
-      audioBytes: wav.length
+      durationSeconds,
+      audioBytes: wav.length,
+      providerMimeType: providerMime || 'unknown'
     });
   } catch (error) {
     console.error('DAVID Gemini TTS error:', error);
