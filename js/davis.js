@@ -168,6 +168,7 @@
         await sleep(text[i] === ',' ? 35 : 5);
       }
       history.push({ role: 'assistant', content: text });
+      messageTools(node, 'assistant', text);
       return;
     }
 
@@ -184,6 +185,8 @@
       if (!voiceEnabled) {
         node.textContent = text;
         history.push({ role: 'assistant', content: text });
+        messageTools(node, 'assistant', text);
+        messages.appendChild(node);
         return;
       }
 
@@ -268,7 +271,7 @@
     node.appendChild(row);
   }
   function respondEdited(prompt, editedUser){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REWORKING RESPONSE');
-    fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:studioMode,history:history.slice(0,-1)})})
+    fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:studioMode,history:editedUser?history.slice(0,-1):history.slice(0,-1)})})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');if(d.artifact)renderStudioArtifact(d.artifact);return d.answer||'Your result is ready.';})
     .then(answer=>typeMessage(answer,{speak:true,thinkingNode:thinking}))
     .catch(e=>typeMessage('I could not complete that request. '+e.message,{thinkingNode:thinking}))
@@ -292,6 +295,7 @@
     node.className = 'david-ai-msg ' + who;
     node.textContent = text;
     messages.appendChild(node);
+    messageTools(node, who === 'user' ? 'user' : 'assistant', text);
     messages.scrollTop = messages.scrollHeight;
     history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });
   }
