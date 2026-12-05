@@ -1,5 +1,5 @@
 // Server-side Gemini text-to-speech for DAVID. The API key never reaches the browser.
-const MODEL = 'gemini-3.8-flash-tts';
+const MODEL = 'gemini-3.1-flash-tts-preview';
 const VOICE = 'Charon'; // Gemini's prebuilt masculine, informative voice.
 
 function send(res, status, body) {
@@ -53,7 +53,8 @@ module.exports = async function handler(req, res) {
   if (!apiKey) return send(res, 503, { error: 'Gemini voice is not configured. Add GEMINI_API_KEY in Vercel.' });
 
   try {
-    const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent';
+    // Gemini TTS is served through the Interactions API, not generateContent.
+    const endpoint = 'https://generativelanguage.googleapis.com/v1beta/interactions';
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -61,64 +62,66 @@ module.exports = async function handler(req, res) {
         'x-goog-api-key': apiKey
       },
       body: JSON.stringify({
-        contents: [{
-          role: 'user',
-          parts: [{
-            text: 'Read the following response exactly as written. Use a natural, confident, warm adult masculine voice, with clear neutral English pronunciation and conversational pacing. Do not add, remove, or paraphrase words.\n\n' + text
-          }]
-        }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: VOICE }
-            }
-          }
+        model: MODEL,
+        input: 'Read this complete response exactly as written in a natural, confident adult masculine-sounding English voice with clear pronunciation and measured conversational pacing. Do not add or omit words.\\n\\n' + text,
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [{ voice: VOICE }]
         }
       })
     });
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const detail = data.error?.message || 'Gemini speech generation failed.';
-      const status = response.status === 429 ? 429 : 502;
-      return send(res, status, { error: detail, provider: 'Gemini TTS', model: MODEL });
+      const detail = data.error?.message || data.message || 'Gemini speech generation failed.';
+      console.error('DAVID Gemini Interactions TTS error:', { status: response.status, detail });
+      return send(res, response.status === 429 ? 429 : 502, {
+        error: detail,
+        provider: 'Gemini Interactions TTS',
+        model: MODEL
+      });
     }
 
-    const audioPart = (data.candidates || [])
-      .flatMap(candidate => candidate.content?.parts || [])
-      .find(part => part.inlineData?.data);
-
-    if (!audioPart) {
-      const finishReason = data.candidates?.[0]?.finishReason || 'unknown';
-      console.error('DAVID TTS returned no audio:', { model: MODEL, finishReason, responseId: data.responseId });
-      return send(res, 502, { error: 'Gemini returned no audio (finish reason: ' + finishReason + '). Please try again.', model: MODEL, finishReason });
+    const audioData = data.output_audio?.data;
+    if (!audioData) {
+      console.error('DAVID TTS response did not contain output_audio:', JSON.stringify(data).slice(0, 1800));
+      return send(res, 502, {
+        error: 'Gemini completed the request but returned no output_audio data.',
+        model: MODEL
+      });
     }
 
-    // Gemini 3.8 TTS returns WAV by default. Preserve that WAV header;
-    // only wrap raw PCM when the provider explicitly returns PCM audio.
-    const providerMime = String(audioPart.inlineData.mimeType || '').toLowerCase();
-    const audioBytes = Buffer.from(audioPart.inlineData.data, 'base64');
-    if (!audioBytes.length) return send(res, 502, { error: 'Gemini returned an empty audio stream.' });
-
-    const isWav = providerMime.includes('wav') ||
-      (audioBytes.length >= 12 && audioBytes.toString('ascii', 0, 4) === 'RIFF' &&
-       audioBytes.toString('ascii', 8, 12) === 'WAVE');
-    const wav = isWav ? audioBytes : pcmToWav(audioBytes);
-    const encodedAudio = wav.toString('base64');
-    if (encodedAudio.length > 4_000_000) {
-      return send(res, 413, { error: 'This reply is too long for one audio response. Please shorten the question so DAVID can speak the complete answer.' });
+    // The Interactions TTS endpoint returns a complete WAV payload.
+    const wav = Buffer.from(audioData, 'base64');
+    if (wav.length < 44 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') {
+      console.error('DAVID TTS returned unexpected audio format:', {
+        mimeType: data.output_audio?.mime_type,
+        bytes: wav.length
+      });
+      return send(res, 502, {
+        error: 'Gemini returned audio in an unexpected format. Expected WAV.',
+        mimeType: data.output_audio?.mime_type || 'unknown'
+      });
     }
 
-    const dataSize = isWav && wav.length >= 44 ? wav.readUInt32LE(40) : audioBytes.length;
-    const durationSeconds = Math.round((dataSize / 2 / 24000) * 10) / 10;
+    if (audioData.length > 4_000_000) {
+      return send(res, 413, {
+        error: 'This reply is too long for one audio response. Please shorten the question so DAVID can speak the complete answer.'
+      });
+    }
+
+    const dataSize = wav.readUInt32LE(40);
+    const sampleRate = wav.readUInt32LE(24);
+    const channels = wav.readUInt16LE(22);
+    const bitsPerSample = wav.readUInt16LE(34);
+    const bytesPerSecond = sampleRate * channels * bitsPerSample / 8;
+
     return send(res, 200, {
-      audio: encodedAudio,
-      mimeType: 'audio/wav',
+      audio: audioData,
+      mimeType: data.output_audio?.mime_type || 'audio/wav',
       voice: VOICE,
-      durationSeconds,
-      audioBytes: wav.length,
-      providerMimeType: providerMime || 'unknown'
+      durationSeconds: bytesPerSecond ? Math.round((dataSize / bytesPerSecond) * 10) / 10 : null,
+      audioBytes: wav.length
     });
   } catch (error) {
     console.error('DAVID Gemini TTS error:', error);
