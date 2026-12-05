@@ -2,6 +2,8 @@ const instructions = require('../lib/david-ai-instructions');
 const knowledge = require('../data/david-ai-knowledge.json');
 
 const MODEL = 'gemini-3.1-flash-lite';
+const { createClient } = require('@supabase/supabase-js');
+async function approvedLearning(){try{if(!process.env.SUPABASE_URL||!process.env.SUPABASE_SERVICE_ROLE_KEY)return '';const sb=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});const r=await sb.from('david_knowledge').select('title,content').eq('status','approved').order('reviewed_at',{ascending:false}).limit(25);if(r.error)return '';return r.data?.length?'\n\nADMIN-APPROVED LEARNED KNOWLEDGE (supporting context; portfolio facts above remain authoritative):\n'+JSON.stringify(r.data):''}catch(e){console.warn('Approved knowledge unavailable:',e);return ''}}
 const MAX_MESSAGE_LENGTH = 3000;
 
 function json(res, status, body) {
@@ -73,7 +75,8 @@ module.exports = async function handler(req, res) {
 
   try {
     const contents = toGeminiContents(Array.isArray(req.body.history) ? req.body.history : [], message);
-    const baseContext = 'VERIFIED PORTFOLIO KNOWLEDGE (authoritative for facts about Ojo):\n' + JSON.stringify(knowledge);
+    const learned = await approvedLearning();
+    const baseContext = 'VERIFIED PORTFOLIO KNOWLEDGE (authoritative for facts about Ojo):\n' + JSON.stringify(knowledge) + learned;
     const firstPass = await gemini(contents, instructions + '\n\n' + baseContext);
     let answer = firstPass;
     let sources = [];
