@@ -19,7 +19,7 @@ async function uploadGeminiFile(file,key){
  if(!start.ok)throw new Error(startData.error?.message||'Gemini could not start the file upload.');
  const uploadUrl=start.headers.get('x-goog-upload-url');
  if(!uploadUrl)throw new Error('Gemini did not return a resumable upload URL.');
- const done=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Length':String(bytes.length),'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize','Content-Type':mime},body:bytes});
+ const done=await fetch(uploadUrl,{method:'POST',headers:{'Content-Length':String(bytes.length),'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize','Content-Type':mime},body:bytes});
  const result=await done.json().catch(()=>({}));
  if(!done.ok)throw new Error(result.error?.message||'Gemini could not finish uploading '+file.name+'.');
  let resource=result.file||result;
