@@ -148,39 +148,6 @@
     });
   }
 
-  function splitSpeechText(text, maxLength = 280) {
-    const sentences = String(text).match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [String(text)];
-    const chunks = [];
-    for (const sentence of sentences) {
-      let remaining = sentence.trim();
-      while (remaining.length > maxLength) {
-        let cut = remaining.lastIndexOf(' ', maxLength);
-        if (cut < Math.floor(maxLength * 0.55)) cut = maxLength;
-        chunks.push(remaining.slice(0, cut).trim());
-        remaining = remaining.slice(cut).trim();
-      }
-      if (remaining) chunks.push(remaining);
-    }
-    return chunks;
-  }
-
-  async function requestSpeechBuffer(segment, attempts = 3) {
-    let lastError;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      try {
-        const wav = await generateSpeech(segment);
-        if (!audioContext || audioContext.state === 'closed') await unlockAudio();
-        if (audioContext.state !== 'running') await audioContext.resume();
-        return await audioContext.decodeAudioData(wav.slice(0));
-      } catch (error) {
-        lastError = error;
-        console.warn('DAVID speech segment attempt ' + attempt + ' failed:', error);
-        if (attempt < attempts) await sleep(350 * attempt);
-      }
-    }
-    throw lastError || new Error('Speech generation failed.');
-  }
-
   async function typeMessage(text, options = {}) {
     const node = document.createElement('div');
     node.className = 'david-ai-msg bot';
@@ -197,86 +164,52 @@
       return;
     }
 
-    // Keep every speech request short and retry transient Gemini failures.
-    // Text advances in sync with each successfully played audio segment.
-    const segments = splitSpeechText(text);
-    let visibleText = '';
-    for (let index = 0; index < segments.length; index++) {
-      const segment = segments[index];
-      let audioBuffer;
-      try {
-        audioBuffer = await requestSpeechBuffer(segment, 3);
-      } catch (error) {
-        console.error('DAVID could not generate speech for segment ' + (index + 1), error);
-        setStatus('VOICE ERROR · RETRYING NEXT SENTENCE');
-        // Make one final smaller request for this segment before moving on.
-        const words = segment.split(/\s+/);
-        if (words.length > 5) {
-          const midpoint = Math.ceil(words.length / 2);
-          const halves = [words.slice(0, midpoint).join(' '), words.slice(midpoint).join(' ')];
-          let recovered = true;
-          for (const half of halves) {
-            if (!half) continue;
-            try {
-              const halfBuffer = await requestSpeechBuffer(half, 2);
-              if (audioContext.state !== 'running') await audioContext.resume();
-              await playSpeechBuffer(halfBuffer, half, node, visibleText);
-              visibleText += half + ' ';
-            } catch (retryError) {
-              recovered = false;
-              console.error('DAVID speech recovery failed:', retryError);
-              break;
-            }
-          }
-          if (recovered) {
-            visibleText = visibleText.trimEnd() + ' ';
-            continue;
-          }
-        }
-        // Do not silently pretend the voice completed the answer.
-        visibleText += segment;
-        node.textContent = visibleText;
-        messages.scrollTop = messages.scrollHeight;
-        setStatus('VOICE INTERRUPTED · SOME AUDIO COULD NOT BE GENERATED');
-        continue;
+    // One complete TTS request for the full answer. Reveal the text against
+    // the returned audio timeline; do not split or paraphrase the response.
+    try {
+      const wav = await generateSpeech(text);
+      if (!audioContext || audioContext.state === 'closed') await unlockAudio();
+      if (audioContext.state !== 'running') await audioContext.resume();
+      const audioBuffer = await audioContext.decodeAudioData(wav.slice(0));
+      if (!voiceEnabled) {
+        node.textContent = text;
+        history.push({ role: 'assistant', content: text });
+        return;
       }
 
-      await playSpeechBuffer(audioBuffer, segment, node, visibleText);
-      visibleText += segment + ' ';
+      const source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioContext.destination);
+      currentAudio = source;
+      panel.classList.add('is-speaking');
+      setStatus('DAVID IS SPEAKING');
+      const startedAt = audioContext.currentTime;
+      const duration = Math.max(audioBuffer.duration, 0.05);
+      await new Promise(resolve => {
+        const timer = window.setInterval(() => {
+          const progress = Math.min(1, (audioContext.currentTime - startedAt) / duration);
+          const visible = Math.min(text.length, Math.floor(progress * text.length));
+          node.textContent = text.slice(0, visible);
+          messages.scrollTop = messages.scrollHeight;
+        }, 30);
+        source.onended = () => {
+          window.clearInterval(timer);
+          node.textContent = text;
+          if (currentAudio === source) currentAudio = null;
+          panel.classList.remove('is-speaking');
+          resolve();
+        };
+        source.start(0);
+      });
+    } catch (error) {
+      console.error('DAVID full-response speech failed:', error);
+      panel.classList.remove('is-speaking');
+      setStatus('VOICE UNAVAILABLE · SHOWING FULL TEXT');
+      node.textContent = text;
     }
 
-    node.textContent = text;
     history.push({ role: 'assistant', content: text });
     setStatus('OJO’S PORTFOLIO ASSISTANT');
-  }
-
-  async function playSpeechBuffer(audioBuffer, segment, node, prefix) {
-    if (!voiceEnabled) return;
-    if (audioContext.state !== 'running') await audioContext.resume();
-    const source = audioContext.createBufferSource();
-    source.buffer = audioBuffer;
-    source.connect(audioContext.destination);
-    currentAudio = source;
-    panel.classList.add('is-speaking');
-    setStatus('DAVID IS SPEAKING');
-    const startedAt = audioContext.currentTime;
-    const duration = Math.max(audioBuffer.duration, 0.05);
-    await new Promise(resolve => {
-      const timer = window.setInterval(() => {
-        const progress = Math.min(1, (audioContext.currentTime - startedAt) / duration);
-        const count = Math.min(segment.length, Math.floor(progress * segment.length));
-        node.textContent = prefix + segment.slice(0, count);
-        messages.scrollTop = messages.scrollHeight;
-      }, 30);
-      source.onended = () => {
-        window.clearInterval(timer);
-        node.textContent = prefix + segment;
-        if (currentAudio === source) currentAudio = null;
-        panel.classList.remove('is-speaking');
-        resolve();
-      };
-      source.start(0);
-    });
   }
   const includesAny = (text, terms) => terms.some(term => text.includes(term));
   const safe = value => String(value || '').replace(/[<>]/g, '');
