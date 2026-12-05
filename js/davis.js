@@ -167,7 +167,8 @@
         messages.scrollTop = messages.scrollHeight;
         await sleep(text[i] === ',' ? 35 : 5);
       }
-      history.push({ role: 'assistant', content: text });\n      persistDavidMessage('assistant', text);
+      history.push({ role: 'assistant', content: text });
+      persistDavidMessage('assistant', text);
       messageTools(node, 'assistant', text);
       return;
     }
@@ -234,7 +235,9 @@
     setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
 
-  // All capabilities are selected automatically from the visitor's request.\n  const studioMode = 'auto';\n  function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
+  // All capabilities are selected automatically from the visitor's request.
+  const studioMode = 'auto';
+  function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
   function fallbackCopy(value){const t=document.createElement('textarea');t.value=String(value);document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();}
   function messageTools(node,role,value){
     const row=document.createElement('div');row.className='david-ai-message-tools';
@@ -305,11 +308,11 @@
     })().catch(err=>{console.warn('DAVID storage:',err);setStatus('CHAT HISTORY NOT READY');return null;});
     return davidStoragePromise;
   }
-  async function persistDavidMessage(role,content){
+  async function persistDavidMessage(role,content,attachments=[]){
     await initDavidStorage();if(!davidSupabase||!davidVisitorId||!content)return;
     try{
       if(!davidConversationId){const created=await davidSupabase.from('david_conversations').insert({owner_id:davidVisitorId,title:String(content).slice(0,70)||'New conversation'}).select('id').single();if(created.error)throw created.error;davidConversationId=created.data.id;localStorage.setItem('david-ai-conversation-id',davidConversationId);}
-      const saved=await davidSupabase.from('david_messages').insert({conversation_id:davidConversationId,owner_id:davidVisitorId,role,content});if(saved.error)throw saved.error;
+      const saved=await davidSupabase.from('david_messages').insert({conversation_id:davidConversationId,owner_id:davidVisitorId,role,content,attachments});if(saved.error)throw saved.error;
     }catch(err){console.warn('DAVID message save:',err);}
   }
 
@@ -339,7 +342,8 @@
     messages.appendChild(node);
     messageTools(node, who === 'user' ? 'user' : 'assistant', text);
     messages.scrollTop = messages.scrollHeight;
-    history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });\n    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);\n    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);
+    history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });
+    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);
   }
 
   function addActions(actions) {
@@ -452,58 +456,64 @@
     }
   }
 
+  async function uploadPendingFiles(){
+    if(!pendingFiles.length)return [];
+    await initDavidStorage();
+    if(!davidSupabase||!davidVisitorId)throw new Error('Secure file storage is not ready. Refresh and try again.');
+    const uploaded=[];
+    for(const file of pendingFiles){
+      if(file.size>50*1024*1024)throw new Error(file.name+' is larger than the 50 MB file limit.');
+      const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'attachment';
+      const path=davidVisitorId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'-'+safeName;
+      const result=await davidSupabase.storage.from('david-attachments').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+      if(result.error)throw new Error('Could not upload '+file.name+': '+result.error.message);
+      const signed=await davidSupabase.storage.from('david-attachments').createSignedUrl(path,3600);
+      if(signed.error)throw new Error('Could not prepare '+file.name+' for DAVID: '+signed.error.message);
+      uploaded.push({name:file.name,mimeType:file.type||'application/octet-stream',path,signedUrl:signed.data.signedUrl,size:file.size});
+    }
+    pendingFiles.splice(0,pendingFiles.length);renderPendingFiles();return uploaded;
+  }
+
   async function respond(raw) {
-    const question = safe(raw).trim();
-    if (!question) return;
-    if (isResponding) return;
-    isResponding = true;
-    addMessage(question, 'user');
-    const thinking = showThinking();
-    setStatus('THINKING · PREPARING A RESPONSE');
-
-    try {
-    if (/\\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|generate (an )?(image|logo|poster|illustration)|design (an )?(image|logo|poster|illustration))\\b/i.test(question)) {
-      try {
-        const response = await fetch('/api/david-ai-studio', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,mode:'auto',history:history.slice(0,-1)})});
-        const data = await response.json().catch(()=>({}));
-        if (!response.ok) throw new Error(data.error || 'DAVID workspace request failed.');
-        if (data.artifact) renderStudioArtifact(data.artifact);
-        await typeMessage(data.answer || 'Your result is ready.', {speak:true,thinkingNode:thinking});
-        return;
-      } catch(error) {
-        await typeMessage('I could not complete that request. '+String(error.message||'Please try again.'), {thinkingNode:thinking});
-        return;
+    const question=safe(raw).trim();
+    if((!question&&!pendingFiles.length)||isResponding)return;
+    isResponding=true;
+    const filesToSend=pendingFiles.slice();
+    const displayQuestion=question||'Please review the attached file(s).';
+    const userNode=document.createElement('div');userNode.className='david-ai-msg user';
+    userNode.textContent=displayQuestion+(filesToSend.length?'\n\n📎 '+filesToSend.map(f=>f.name).join(', '):'');
+    messages.appendChild(userNode);messageTools(userNode,'user',displayQuestion);messages.scrollTop=messages.scrollHeight;
+    history.push({role:'user',content:displayQuestion});
+    const thinking=showThinking();setStatus(filesToSend.length?'UPLOADING FILES · PREPARING DAVID':'THINKING · PREPARING A RESPONSE');
+    try{
+      const attachments=await uploadPendingFiles();
+      if(attachments.length){
+        const names=attachments.map(f=>f.name);
+        userNode.textContent=displayQuestion+'\n\n📎 '+names.join(', ');
+        persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
+      }else persistDavidMessage('user',displayQuestion);
+      const needsStudio=/\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|generate (an )?(image|logo|poster|illustration)|design (an )?(image|logo|poster|illustration))\b/i.test(question);
+      if(needsStudio||attachments.length){
+        const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
+        const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'DAVID workspace request failed.');
+        if(data.artifact)renderStudioArtifact(data.artifact);
+        await typeMessage(data.answer||'Your result is ready.',{speak:true,thinkingNode:thinking});return;
       }
-    }
-    if (window.DAVIDAIEngine && typeof window.DAVIDAIEngine.reply === 'function') {
-      try {
-        const data = await window.DAVIDAIEngine.reply(question, history.slice(0, -1));
-        const answer = data.answer || 'I could not form a useful answer. Please try asking another way.';
-        await typeMessage(answer, { speak: true, thinkingNode: thinking });
-        setStatus('OJO’S PORTFOLIO ASSISTANT');
-        if (Array.isArray(data.sources) && data.sources.length) {
-          addActions(data.sources.map(item => ({ label: String(item.title || 'Open source').slice(0, 42), url: item.url })));
-        }
-        return;
-      } catch (error) {
-        console.error('DAVID AI request failed:', error);
+      if(window.DAVIDAIEngine&&typeof window.DAVIDAIEngine.reply==='function'){
+        try{
+          const data=await window.DAVIDAIEngine.reply(question,history.slice(0,-1));
+          await typeMessage(data.answer||'I could not form a useful answer. Please try asking another way.',{speak:true,thinkingNode:thinking});
+          if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
+          return;
+        }catch(error){console.error('DAVID AI request failed:',error);}
       }
-    }
-
-    const fallback = answerQuestion(question);
-    if (fallback.search) {
-      const message = 'My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.';
-      await typeMessage(message, { speak: true, thinkingNode: thinking });
-      addActions(linkActions(question));
-      return;
-    }
-    const message = fallback.text + ' (My advanced response service is temporarily unavailable.)';
-    await typeMessage(message, { speak: true, thinkingNode: thinking });
-    addActions(fallback.actions);
-    } finally {
-      if (thinking.isConnected) thinking.remove();
-      isResponding = false;
-      setStatus('OJO’S PORTFOLIO ASSISTANT');
+      const fallback=answerQuestion(question);
+      await typeMessage(fallback.search?'My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.':fallback.text+' (My advanced response service is temporarily unavailable.)',{speak:true,thinkingNode:thinking});
+      addActions(fallback.search?linkActions(question):fallback.actions);
+    }catch(error){
+      await typeMessage('I could not complete that request. '+String(error.message||'Please try again.'),{thinkingNode:thinking});
+    }finally{
+      if(thinking.isConnected)thinking.remove();isResponding=false;setStatus('OJO’S PORTFOLIO ASSISTANT');
     }
   }
 
