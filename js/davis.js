@@ -380,13 +380,13 @@
       let session=await davidSupabase.auth.getSession();if(session.error)throw session.error;
       if(!session.data.session){const auth=await davidSupabase.auth.signInAnonymously();if(auth.error)throw auth.error;session={data:{session:auth.data.session}};}
       davidVisitorId=session.data.session?.user?.id;
-      const saved=localStorage.getItem('david-ai-conversation-id');
-      if(saved){const found=await davidSupabase.from('david_conversations').select('id').eq('id',saved).maybeSingle();if(!found.error&&found.data)davidConversationId=saved;}
-      if(davidConversationId){
-        const rows=await davidSupabase.from('david_messages').select('role,content').eq('conversation_id',davidConversationId).order('created_at',{ascending:true}).limit(100);
-        if(!rows.error&&rows.data?.length&&!history.length){const isInternalFailure=value=>/quota exceeded|generativelanguage\.googleapis\.com|aistudio\.google\.com\/docs\/rate-limits|ai\.dev\/rate-limit|CLOUDFLARE_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|stack trace|Gemini request failed/i.test(String(value||''));const restored=rows.data.map(x=>({role:x.role,content:x.role==='assistant'&&isInternalFailure(x.content)?'I’m sorry, I couldn’t complete that request. Please try again in a moment.':x.content}));history=restored;messages.replaceChildren();restored.forEach(x=>{const el=document.createElement('div');el.className='david-ai-msg '+(x.role==='user'?'user':'bot');renderFormattedText(el,x.content);messages.appendChild(el);messageTools(el,x.role,x.content);});messages.scrollTop=messages.scrollHeight;welcomed=true;}
-      }
-      setStatus('CONVERSATION SYNCED');
+      // Keep old conversations in Supabase for admin review, but do not
+      // inject stale turns into a fresh page session.
+      davidConversationId=null;
+      localStorage.removeItem('david-ai-conversation-id');
+      history=[];
+      welcomed=false;
+      setStatus('READY');
     })().catch(err=>{console.warn('DAVID storage:',err);setStatus('CHAT HISTORY NOT READY');return null;});
     return davidStoragePromise;
   }
@@ -582,13 +582,35 @@
       if(attachments.length){
         const names=attachments.map(f=>f.name);
         renderFormattedText(userNode,displayQuestion+'\n\n📎 '+names.join(', '));messageTools(userNode,'user',displayQuestion);
-        persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
-      }else persistDavidMessage('user',displayQuestion);
-      const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.error||'DAVID could not complete this request.');
-      if(data.artifact)renderStudioArtifact(data.artifact);
-      const finalAnswer=data.answer||'Your result is ready.';
+        await persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
+      }else await persistDavidMessage('user',displayQuestion);
+      // Route normal conversation through DAVID Chat. Studio is reserved
+      // for attachments, image generation, project structures and prototypes.
+      const wantsImage = /\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b[\s\S]{0,120}\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(question)
+        || /\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b[\s\S]{0,120}\b(generate|create|design|draw|make)\b/i.test(question);
+      const wantsBuild = /\b(build|create|design|scaffold|generate)\b[\s\S]{0,120}\b(website|web app|landing page|prototype|project structure|folder structure|architecture)\b/i.test(question)
+        || /\b(folder structure|project structure|directory tree|software architecture|website prototype)\b/i.test(question);
+      const useStudio = attachments.length > 0 || wantsImage || wantsBuild;
+      let data;
+      if (useStudio) {
+        const response = await fetch('/api/david-ai-studio', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({
+            message: question || 'Analyse the attached file(s) and help me with them.',
+            mode: 'auto', history: history.slice(0,-1),
+            attachments: attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))
+          })
+        });
+        data = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(data.error || 'DAVID could not complete this request.');
+        if (data.artifact) renderStudioArtifact(data.artifact);
+      } else {
+        if (!window.DAVIDAIEngine || typeof window.DAVIDAIEngine.reply !== 'function') {
+          throw new Error('DAVID chat is temporarily unavailable. Please refresh and try again.');
+        }
+        data = await window.DAVIDAIEngine.reply(question, history.slice(0,-1));
+      }
+      const finalAnswer = data.answer || 'I’m here. What would you like to work on?';
       await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});
       queueLearning(question,finalAnswer);
       if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
