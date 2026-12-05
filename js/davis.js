@@ -484,7 +484,7 @@
     pendingFiles.splice(0,pendingFiles.length);renderPendingFiles();return uploaded;
   }
 
-  function queueLearning(question,answer){if(!question||!answer)return;initDavidStorage().then(()=>fetch('/api/david-learn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,answer,conversationId:davidConversationId||null})})).catch(error=>console.warn('DAVID learning queue:',error));}\n\n  async function respond(raw) {
+  function queueLearning(question,answer){if(!question||!answer)return;initDavidStorage().then(async()=>{if(!davidSupabase)return;const session=await davidSupabase.auth.getSession();const token=session.data.session?.access_token;if(!token)return;return fetch('/api/david-learn',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:question,answer,conversationId:davidConversationId||null})});}).catch(error=>console.warn('DAVID learning queue:',error));}\n\n  async function respond(raw) {
     const question=safe(raw).trim();
     if((!question&&!pendingFiles.length)||isResponding)return;
     isResponding=true;
