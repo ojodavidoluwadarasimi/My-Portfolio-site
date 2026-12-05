@@ -1,12 +1,24 @@
 const crypto=require('crypto');const {createClient}=require('@supabase/supabase-js');
 module.exports.config={api:{bodyParser:false}};
 async function rawBody(req){const chunks=[];for await(const chunk of req)chunks.push(Buffer.from(chunk));return Buffer.concat(chunks);}
-function verify(raw,signature,secret){if(typeof signature!=='string'||!/^[0-9a-f]{128}$/i.test(signature))return false;const expected=crypto.createHmac('sha512',secret).update(raw).digest();const supplied=Buffer.from(signature,'hex');return supplied.length===expected.length&&crypto.timingSafeEqual(supplied,expected);}
+function equalHex(expected,received){if(!/^[0-9a-f]{128}$/i.test(received||''))return false;const supplied=Buffer.from(received,'hex');return supplied.length===expected.length&&crypto.timingSafeEqual(expected,supplied);}
+function verify(raw,headers){
+ const modern=headers['paystack-signature'],signingSecret=process.env.PAYSTACK_WEBHOOK_SECRET;
+ if(modern&&signingSecret){
+  const fields=String(modern).split(',').map(x=>x.trim()),timestamp=fields.find(x=>x.startsWith('t='))?.slice(2);
+  if(!/^\d+$/.test(timestamp||'')||Math.abs(Date.now()/1000-Number(timestamp))>300)return false;
+  const expected=crypto.createHmac('sha512',signingSecret).update(timestamp+'.').update(raw).digest();
+  return fields.filter(x=>x.startsWith('v1=')).some(field=>{const value=field.slice(3),colon=value.indexOf(':');if(colon<1)return false;return equalHex(expected,value.slice(colon+1));});
+ }
+ const legacy=headers['x-paystack-signature'];
+ if(legacy&&process.env.PAYSTACK_SECRET_KEY){const expected=crypto.createHmac('sha512',process.env.PAYSTACK_SECRET_KEY).update(raw).digest();return equalHex(expected,String(legacy));}
+ return false;
+}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).end();
  try{
   const secret=process.env.PAYSTACK_SECRET_KEY;if(!secret)return res.status(503).end();
-  const raw=await rawBody(req);if(!verify(raw,req.headers['x-paystack-signature'],secret))return res.status(401).end();
+  const raw=await rawBody(req);if(!verify(raw,req.headers))return res.status(401).end();
   const event=JSON.parse(raw.toString('utf8')),url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!key)return res.status(503).end();
   const sb=createClient(url,key,{auth:{persistSession:false}}),ref=event.data?.reference;
