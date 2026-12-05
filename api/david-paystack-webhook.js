@@ -6,7 +6,7 @@ module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).end();
  try{
   const secret=process.env.PAYSTACK_SECRET_KEY;if(!secret)return res.status(503).end();
-  const raw=await rawBody(req);if(!verify(raw,req.headers['x-paystack-signature'],secret))return res.status(401).end();
+  const raw=await rawBody(req);if(!verify(raw,req.headers))return res.status(401).end();
   const event=JSON.parse(raw.toString('utf8')),url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!key)return res.status(503).end();
   const sb=createClient(url,key,{auth:{persistSession:false}}),ref=event.data?.reference;
