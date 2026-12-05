@@ -52,37 +52,22 @@ module.exports=async function(req,res){
  const attachments=(Array.isArray(body.attachments)?body.attachments:[]).slice(0,8);
  for(const file of attachments){if(!file||typeof file.name!=='string'||typeof file.signedUrl!=='string'||typeof file.mimeType!=='string')return json(res,400,{error:'One of the attached files is invalid.'});const u=new URL(file.signedUrl);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co'))return json(res,400,{error:'Attachment URL is not an approved private storage link.'});if(file.name.length>180||file.mimeType.length>120)return json(res,400,{error:'Attachment metadata is invalid.'});}
  if(attachments.length>0&&attachments.some(f=>!['application/pdf','text/plain','text/markdown','text/csv','application/json','image/png','image/jpeg','image/webp','image/heic','audio/mpeg','audio/mp3','audio/wav','audio/ogg','audio/aac','audio/flac','video/mp4','video/mpeg','video/quicktime','video/webm','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-powerpoint'].includes(f.mimeType)))return json(res,415,{error:'One or more file formats are not currently supported for AI analysis. Try PDF, Office documents, images, audio, video, or text files.'});
+ const isImageRequest=mode==='image'||(mode==='auto'&&/\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b/i.test(message)&&/\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(message));
+ if(isImageRequest){
+  if(attachments.length)return json(res,415,{error:'The free image provider currently supports text-to-image generation. Reference-image editing will be added with a compatible image-to-image model.'});
+  const accountId=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN;
+  if(!accountId||!token)throw new Error('Free image generation is not configured yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Vercel, then redeploy.');
+  const prompt='Create a polished, high-quality image. Follow this brief closely: '+message;
+  const endpoint='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(accountId)+'/ai/run/@cf/black-forest-labs/flux-1-schnell';
+  const response=await fetch(endpoint,{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt,steps:4})});
+  if(!response.ok){const raw=await response.text().catch(()=>'' );let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.errors?.map(x=>x.message).join('; ')||parsed.messages?.join('; ')||raw;}catch(_){}throw new Error('Cloudflare image generation failed (HTTP '+response.status+'): '+String(detail||'Unknown provider error').slice(0,500));}
+  const data=await response.json().catch(()=>({}));
+  const imageData=data.result?.image||data.image;
+  if(!imageData)throw new Error('Cloudflare returned no image data. Please try again.');
+  return json(res,200,{answer:'Your image is ready.',artifact:{type:'image',data:imageData,mimeType:'image/jpeg'}});
+ }
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error('Gemini is not configured. Add GEMINI_API_KEY in Vercel.');
  const attachmentParts=[];for(const file of attachments)attachmentParts.push(await uploadGeminiFile(file,key));
- if(mode==='image'||(mode==='auto'&&/\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b/i.test(message)&&/\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(message))){
-  const prompt='Create one polished, high-quality original image from this brief. Return an image, not instructions. If reference images are attached, use them as visual references and apply the requested edits. Brief: '+message;
-  let imageData=null,imageMime='image/png',imageText='';
-  if(attachmentParts.length){
-   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+IMAGE_MODEL+':generateContent?key='+encodeURIComponent(key),{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},...attachmentParts]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:'1:1'}}})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error?.message||'Gemini image generation failed.');
-   const parts=(data.candidates||[]).flatMap(candidate=>candidate.content?.parts||[]);
-   const generated=parts.find(part=>part.inlineData?.data);
-   if(generated){imageData=generated.inlineData.data;imageMime=generated.inlineData.mimeType||imageMime;}
-   imageText=parts.filter(part=>part.text).map(part=>part.text).join('\\n');
-  }else{
-   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
-    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({model:IMAGE_MODEL,input:prompt})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error?.message||'Gemini image generation failed.');
-   const parts=(data.steps||[]).filter(step=>step.type==='model_output').flatMap(step=>step.content||[]);
-   const generated=parts.find(part=>part.type==='image'&&part.data);
-   if(generated){imageData=generated.data;imageMime=generated.mime_type||imageMime;}
-   imageText=parts.filter(part=>part.type==='text').map(part=>part.text||'').join('\\n');
-  }
-  if(!imageData)return json(res,502,{error:imageText||'Gemini completed the request without returning an image. Please try again.'});
-  return json(res,200,{answer:imageText||'Your image is ready.',artifact:{type:'image',data:imageData,mimeType:imageMime}});
- }
  let task=mode;if(task==='auto'){if(/\b(folder structure|project structure|architecture|directory tree|scaffold)\b/i.test(message))task='structure';else if(/\b(website|web app|landing page|prototype|homepage|frontend)\b/i.test(message))task='prototype';else task='chat';}
  if(task==='structure'){
   const prompt='Create a production-minded software project architecture from this request and attached reference files: '+message+'. Return only valid JSON with keys projectName,summary,stack (array of strings),tree (array of nodes). Each node: {name,type:"directory"|"file",purpose,children?}. Add realistic frontend/backend/database/tests/docs/config folders as appropriate. Include useful common files such as README.md, .env.example, .gitignore, package.json or requirements.txt only when relevant. Avoid overengineering. Keep tree to 120 nodes and depth 6. Do not use path separators in names.';
