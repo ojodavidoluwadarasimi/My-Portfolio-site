@@ -60,3 +60,18 @@ create table if not exists public.david_plans (
 );
 alter table public.david_plans enable row level security;
 -- No visitor policies. Plan catalogue is server-only.
+
+
+-- Admin-managed catalogue of recurring Paystack plans.
+create table if not exists public.david_plans (
+ plan_code text primary key,
+ name text not null,
+ currency text not null check(currency in ('NGN','USD')),
+ amount integer not null check(amount>0),
+ interval text not null,
+ active boolean not null default true,
+ provider_payload jsonb not null default '{}'::jsonb,
+ created_at timestamptz not null default now()
+);
+alter table public.david_plans enable row level security;
+-- No visitor policies. Plan catalogue is server-only.
