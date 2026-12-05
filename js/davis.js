@@ -156,60 +156,65 @@
     cursor.className = 'david-ai-cursor';
     node.appendChild(cursor);
 
-    let source = null;
-    let audioBuffer = null;
-    let played = false;
-    if (options.speak && voiceEnabled) {
+    // Start TTS in parallel; never make the visitor wait for audio generation
+    // before seeing DAVID's text response.
+    const speechTask = options.speak && voiceEnabled
+      ? generateSpeech(text).then(async wav => {
+          if (!voiceEnabled) return null;
+          if (!audioContext || audioContext.state === 'closed') await unlockAudio();
+          if (audioContext.state !== 'running') await audioContext.resume();
+          return audioContext.decodeAudioData(wav.slice(0));
+        }).catch(error => {
+          console.warn('Gemini speech unavailable:', error);
+          setStatus('TEXT RESPONSE · VOICE UNAVAILABLE');
+          return null;
+        })
+      : Promise.resolve(null);
+
+    for (let i = 0; i < text.length; i++) {
+      node.textContent = text.slice(0, i + 1);
+      node.appendChild(cursor);
+      messages.scrollTop = messages.scrollHeight;
+      await sleep(text[i] === ',' ? 35 : 5);
+    }
+    cursor.remove();
+
+    const audioBuffer = await speechTask;
+    if (audioBuffer && voiceEnabled) {
       try {
-        if (!audioContext || audioContext.state === 'closed') await unlockAudio();
         if (audioContext.state !== 'running') await audioContext.resume();
-        const wav = await generateSpeech(text);
-        audioBuffer = await audioContext.decodeAudioData(wav.slice(0));
-        if (voiceEnabled && audioContext.state === 'running') {
-          source = audioContext.createBufferSource();
-          source.buffer = audioBuffer;
-          source.connect(audioContext.destination);
-          currentAudio = source;
+        const source = audioContext.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(audioContext.destination);
+        currentAudio = source;
+        panel.classList.add('is-speaking');
+        setStatus('DAVID IS SPEAKING');
+        await new Promise(resolve => {
           const duration = audioBuffer.duration;
           const startedAt = audioContext.currentTime;
+          const reveal = () => {
+            const progress = Math.min(1, (audioContext.currentTime - startedAt) / duration);
+            const visible = Math.min(text.length, Math.floor(progress * text.length));
+            node.textContent = text.slice(0, visible);
+            messages.scrollTop = messages.scrollHeight;
+          };
+          const timer = window.setInterval(reveal, 35);
+          source.onended = () => {
+            window.clearInterval(timer);
+            node.textContent = text;
+            panel.classList.remove('is-speaking');
+            if (currentAudio === source) currentAudio = null;
+            resolve();
+          };
           source.start(0);
-          played = true;
-          panel.classList.add('is-speaking');
-          setStatus('DAVID IS SPEAKING');
-          await new Promise(resolve => {
-            const reveal = () => {
-              const progress = Math.min(1, (audioContext.currentTime - startedAt) / duration);
-              const visible = Math.min(text.length, Math.floor(progress * text.length));
-              node.textContent = text.slice(0, visible);
-              node.appendChild(cursor);
-              messages.scrollTop = messages.scrollHeight;
-            };
-            const timer = window.setInterval(reveal, 35);
-            source.onended = () => {
-              window.clearInterval(timer);
-              node.textContent = text;
-              panel.classList.remove('is-speaking');
-              if (currentAudio === source) currentAudio = null;
-              resolve();
-            };
-          });
-        }
+        });
       } catch (error) {
-        console.error('Gemini speech playback failed:', error);
+        console.warn('Gemini audio playback failed:', error);
         panel.classList.remove('is-speaking');
-        setStatus('VOICE UNAVAILABLE · ' + String(error.message || 'Check Gemini API'));
+        setStatus('TEXT RESPONSE · AUDIO PLAYBACK FAILED');
       }
     }
 
-    if (!played) {
-      for (let i = 0; i < text.length; i++) {
-        node.textContent = text.slice(0, i + 1);
-        node.appendChild(cursor);
-        messages.scrollTop = messages.scrollHeight;
-        await sleep(text[i] === ',' ? 55 : 11);
-      }
-    }
-    cursor.remove();
     history.push({ role: 'assistant', content: text });
     setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
