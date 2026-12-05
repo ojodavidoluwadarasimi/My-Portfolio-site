@@ -259,15 +259,15 @@
       node.replaceChildren(editor,actions);editor.focus();
       cancel.onclick=()=>{node.textContent=value;messageTools(node,role,value);};
       save.onclick=()=>{const next=editor.value.trim();if(!next)return;node.textContent=next;messageTools(node,role,next);
-        const idx=[...messages.children].indexOf(node);
-        if(role==='user'){history=history.slice(0,Math.max(0,idx));history.push({role:'user',content:next});let n=node.nextElementSibling;while(n){const x=n.nextElementSibling;n.remove();n=x;}respondEdited(next);}
+        const idx=[...messages.querySelectorAll('.david-ai-msg')].indexOf(node);
+        if(role==='user'){history=history.slice(0,Math.max(0,idx));history.push({role:'user',content:next});let n=node.nextElementSibling;while(n){const x=n.nextElementSibling;n.remove();n=x;}respondEdited(next, true);}
         else {const i=history.findIndex((m,j)=>m.role==='assistant'&&m.content===value);if(i>=0)history[i].content=next;}
       };
     });
-    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling; if(!prev||!prev.classList.contains('user'))return;const prompt=prev.textContent;node.remove();history.pop();respondEdited(prompt);});
+    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling; if(!prev||!prev.classList.contains('user'))return;const prompt=prev.textContent;node.remove();history.pop();respondEdited(prompt, false);});
     node.appendChild(row);
   }
-  function respondEdited(prompt){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REWORKING RESPONSE');
+  function respondEdited(prompt, editedUser){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REWORKING RESPONSE');
     fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:studioMode,history:history.slice(0,-1)})})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');if(d.artifact)renderStudioArtifact(d.artifact);return d.answer||'Your result is ready.';})
     .then(answer=>typeMessage(answer,{speak:true,thinkingNode:thinking}))
