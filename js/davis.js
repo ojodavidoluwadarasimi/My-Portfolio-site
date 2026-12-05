@@ -504,24 +504,15 @@
         userNode.textContent=displayQuestion+'\n\n📎 '+names.join(', ');messageTools(userNode,'user',displayQuestion);
         persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
       }else persistDavidMessage('user',displayQuestion);
-      const needsStudio=attachments.length>0 || /\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|frontend|build an app)\b/i.test(question) || (/\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b/i.test(question) && /\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(question));
-      if(needsStudio||attachments.length){
-        const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
-        const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'DAVID workspace request failed.');
-        if(data.artifact)renderStudioArtifact(data.artifact);
-        const finalAnswer=data.answer||'Your result is ready.';await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});queueLearning(question,finalAnswer);return;
-      }
-      if(window.DAVIDAIEngine&&typeof window.DAVIDAIEngine.reply==='function'){
-        try{
-          const data=await window.DAVIDAIEngine.reply(question,history.slice(0,-1));
-          const finalAnswer=data.answer||'I could not form a useful answer. Please try asking another way.';await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});queueLearning(question,finalAnswer);
-          if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
-          return;
-        }catch(error){console.error('DAVID AI request failed:',error);}
-      }
-      const fallback=answerQuestion(question);
-      await typeMessage(fallback.search?'My reasoning service is temporarily unavailable, and I cannot verify that answer right now. Please try again shortly.':fallback.text+' (My advanced response service is temporarily unavailable.)',{speak:true,thinkingNode:thinking});
-      addActions(fallback.search?linkActions(question):fallback.actions);
+      const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||'DAVID could not complete this request.');
+      if(data.artifact)renderStudioArtifact(data.artifact);
+      const finalAnswer=data.answer||'Your result is ready.';
+      await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});
+      queueLearning(question,finalAnswer);
+      if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
+      return;
     }catch(error){
       await typeMessage('I could not complete that request. '+String(error.message||'Please try again.'),{thinkingNode:thinking});
     }finally{
