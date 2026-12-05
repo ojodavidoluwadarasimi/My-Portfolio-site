@@ -54,7 +54,7 @@ module.exports=async function(req,res){
  if(attachments.length>0&&attachments.some(f=>!['application/pdf','text/plain','text/markdown','text/csv','application/json','image/png','image/jpeg','image/webp','image/heic','audio/mpeg','audio/mp3','audio/wav','audio/ogg','audio/aac','audio/flac','video/mp4','video/mpeg','video/quicktime','video/webm','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-powerpoint'].includes(f.mimeType)))return json(res,415,{error:'One or more file formats are not currently supported for AI analysis. Try PDF, Office documents, images, audio, video, or text files.'});
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error('Gemini is not configured. Add GEMINI_API_KEY in Vercel.');
  const attachmentParts=[];for(const file of attachments)attachmentParts.push(await uploadGeminiFile(file,key));
- if(mode==='image'||(mode==='auto'&&/\\b(generate|create|design|draw|make|edit|transform|modify|redesign)\\b/i.test(message)&&/\\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\\b/i.test(message))){
+ if(mode==='image'||(mode==='auto'&&/\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b/i.test(message)&&/\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(message))){
   const prompt='Create one polished, high-quality original image from this brief. Return an image, not instructions. If reference images are attached, use them as visual references and apply the requested edits. Brief: '+message;
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+IMAGE_MODEL+':generateContent?key='+encodeURIComponent(key),{
    method:'POST',headers:{'Content-Type':'application/json'},
@@ -65,7 +65,7 @@ module.exports=async function(req,res){
   const parts=(data.candidates||[]).flatMap(candidate=>candidate.content?.parts||[]);
   const generated=parts.find(part=>part.inlineData?.data);
   if(!generated)return json(res,502,{error:'The image model returned text but no image. Try a more specific prompt or try again.'});
-  return json(res,200,{answer:parts.filter(part=>part.text).map(part=>part.text).join('\\n')||'Your image is ready.',artifact:{type:'image',data:generated.inlineData.data,mimeType:generated.inlineData.mimeType||'image/png'}});
+  return json(res,200,{answer:parts.filter(part=>part.text).map(part=>part.text).join('\n')||'Your image is ready.',artifact:{type:'image',data:generated.inlineData.data,mimeType:generated.inlineData.mimeType||'image/png'}});
  }
  let task=mode;if(task==='auto'){if(/\b(folder structure|project structure|architecture|directory tree|scaffold)\b/i.test(message))task='structure';else if(/\b(website|web app|landing page|prototype|homepage|frontend)\b/i.test(message))task='prototype';else task='chat';}
  if(task==='structure'){
