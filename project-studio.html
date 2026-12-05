@@ -23,18 +23,17 @@
       <div class="card-heading"><div><p class="eyebrow">01 / PROJECT BRIEF</p><h2>Tell us what you're imagining</h2></div><span class="step">01</span></div>
       <label>Business or product name <span>Optional</span><input name="businessName" maxlength="120" placeholder="e.g. Northstar Fashion"></label>
       <label>What kind of business is it? <span>Optional</span><input name="businessType" maxlength="160" placeholder="e.g. Fashion store, real estate, SaaS"></label>
-      <label>Email for payment receipt <b>*</b><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label>
+
       <label>Describe your idea <b>*</b><textarea name="idea" required minlength="20" maxlength="4000" rows="5" placeholder="What should the website do? What problem does it solve? Describe the experience you want visitors to have..."></textarea></label>
       <label>Who will use it? <span>Optional</span><input name="audience" maxlength="300" placeholder="e.g. Young professionals, local businesses"></label>
       <label>Visual direction <span>Optional</span><select name="style"><option value="">Choose for me</option><option>Minimal and editorial</option><option>Premium and luxurious</option><option>Bold, energetic and colourful</option><option>Futuristic and technology-focused</option><option>Warm, friendly and approachable</option><option>Corporate and trustworthy</option></select></label>
       <label>Features you already have in mind <span>Optional</span><textarea name="features" rows="3" maxlength="800" placeholder="e.g. Booking, product catalogue, payments, dashboard, contact form"></textarea></label>
-      <button class="generate" id="generate-btn" type="submit"><span>Generate concept & continue to $20 checkout</span><span aria-hidden="true">↗</span></button>
-      <p class="form-note">One-time payment: <strong>$20 USD</strong>. Your private prototype unlocks only after Paystack confirms payment.</p>
+      <button class="generate" id="generate-btn" type="submit"><span>Generate my free project concept</span><span aria-hidden="true">↗</span></button>
+
       <p class="form-note">DAVID creates a concept and frontend prototype. Real payments, accounts and backend services require a separate implementation.</p>
       <p class="error" id="form-error" role="alert"></p>
     </form>
     <section class="results" id="results" aria-live="polite">
-      <div class="payment-state" id="payment-state" hidden><div class="lock-mark">⌑</div><p class="eyebrow">PRIVATE PROTOTYPE ACCESS</p><h2>Your concept is ready.</h2><p id="payment-summary">Complete the secure $20 payment to unlock the interactive website prototype.</p><div class="price-line"><strong>$20</strong><span>ONE-TIME PAYMENT · USD</span></div><button class="generate" id="pay-button" type="button">Pay securely with Paystack ↗</button><p class="form-note">Your prototype remains private. Access is granted only after payment verification.</p></div>
       <div class="empty-state" id="empty-state"><div class="orbit">✳</div><p class="eyebrow">YOUR WORKSPACE</p><h2>Your idea deserves<br>a proper first draft.</h2><p>Your project plan and interactive website preview will appear here after generation.</p></div>
       <div class="loading-state" id="loading-state" hidden><div class="loader"></div><p class="eyebrow">DAVID IS DESIGNING</p><h2>Turning your brief<br>into a concept.</h2><p>Planning the experience, structuring the pages and building your first prototype. This can take a little while.</p></div>
       <div class="project-output" id="project-output" hidden>
