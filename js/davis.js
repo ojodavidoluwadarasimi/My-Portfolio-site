@@ -5,6 +5,21 @@
   if (!launch || !panel) return;
 
   const messages = panel.querySelector('.david-ai-messages');
+  const scrollDown = document.createElement('button');
+  scrollDown.type = 'button';
+  scrollDown.className = 'david-ai-scroll-down';
+  scrollDown.setAttribute('aria-label', 'Scroll to latest message');
+  scrollDown.title = 'Scroll to latest message';
+  scrollDown.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  panel.insertBefore(scrollDown, panel.querySelector('.david-ai-quick'));
+  const updateScrollDown = () => {
+    const remaining = messages.scrollHeight - messages.scrollTop - messages.clientHeight;
+    scrollDown.classList.toggle('is-visible', remaining > 100);
+  };
+  messages.addEventListener('scroll', updateScrollDown, { passive: true });
+  scrollDown.addEventListener('click', () => {
+    messages.scrollTo({ top: messages.scrollHeight, behavior: 'smooth' });
+  });
   const input = panel.querySelector('input');
   const form = panel.querySelector('form');
   const close = panel.querySelector('.david-ai-close');
@@ -83,6 +98,7 @@
     node.innerHTML = '<span>Thinking</span><i></i><i></i><i></i>';
     messages.appendChild(node);
     messages.scrollTop = messages.scrollHeight;
+    updateScrollDown();
     return node;
   }
 
