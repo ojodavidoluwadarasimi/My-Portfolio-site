@@ -232,7 +232,7 @@
         }, 30);
         source.onended = () => {
           window.clearInterval(timer);
-          node.textContent = text;
+          renderFormattedText(node,text);
           if (currentAudio === source) currentAudio = null;
           panel.classList.remove('is-speaking');
           resolve();
@@ -245,7 +245,7 @@
       setStatus('VOICE ERROR · ' + String(error.message || 'Playback unavailable').slice(0, 90));
       if (thinkingNode) thinkingNode.remove();
       messages.appendChild(node);
-      node.textContent = text;
+      renderFormattedText(node,text);
     }
 
     history.push({ role: 'assistant', content: text });
@@ -258,54 +258,70 @@
   const studioMode = 'auto';
   function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
   function fallbackCopy(value){const t=document.createElement('textarea');t.value=String(value);document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();}
-  // Render a safe, readable subset of Markdown without exposing marker characters.
+  // Safe Markdown renderer: creates DOM nodes only; never injects model HTML.
   function renderFormattedText(node, value) {
+    const raw = String(value || '');
     node.replaceChildren();
-    const inline = (parent, source) => {
-      const pattern = /(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|\x60[^\x60]+\x60)/g;
+    node.dataset.rawContent = raw;
+    const renderInline = (parent, source) => {
+      const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_)/g;
       let cursor = 0, match;
       while ((match = pattern.exec(source))) {
         if (match.index > cursor) parent.appendChild(document.createTextNode(source.slice(cursor, match.index)));
-        const token = match[0], content = token.slice(token.startsWith('**') ? 2 : 1, token.startsWith('**') ? -2 : -1);
-        const el = document.createElement(token.startsWith('**') ? 'strong' : token.startsWith('*') ? 'em' : 'code');
-        el.textContent = content;
-        parent.appendChild(el);
+        const token = match[0];
+        const isBold = token.startsWith('**') || token.startsWith('__');
+        const markerLength = isBold ? 2 : 1;
+        const content = token.slice(markerLength, -markerLength);
+        const element = document.createElement(isBold ? 'strong' : 'em');
+        element.textContent = content;
+        parent.appendChild(element);
         cursor = pattern.lastIndex;
       }
       if (cursor < source.length) parent.appendChild(document.createTextNode(source.slice(cursor)));
     };
-    const lines = String(value || '').replace(/\\r/g, '').split('\\n');
-    let paragraph = [], list = null, listType = null;
+    const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+    let paragraph = [], list = null, listType = '';
     const flushParagraph = () => {
       if (!paragraph.length) return;
       const p = document.createElement('p');
-      inline(p, paragraph.join(' '));
-      node.appendChild(p); paragraph = [];
+      renderInline(p, paragraph.join(' '));
+      node.appendChild(p);
+      paragraph = [];
     };
-    const flushList = () => { if (list) node.appendChild(list); list = null; listType = null; };
-    for (const raw of lines) {
-      const line = raw.trim();
+    const flushList = () => {
+      if (list) node.appendChild(list);
+      list = null;
+      listType = '';
+    };
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
       if (!line) { flushParagraph(); flushList(); continue; }
-      const heading = line.match(/^(#{1,3})\\s+(.+)$/);
-      const bullet = line.match(/^[-*+]\\s+(.+)$/);
-      const numbered = line.match(/^\\d+[.)]\\s+(.+)$/);
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      const bullet = line.match(/^[-*+]\s+(.+)$/);
+      const numbered = line.match(/^\d+[.)]\s+(.+)$/);
       if (heading) {
         flushParagraph(); flushList();
         const h = document.createElement('h' + Math.min(heading[1].length + 1, 4));
-        inline(h, heading[2]); node.appendChild(h);
+        renderInline(h, heading[2]);
+        node.appendChild(h);
       } else if (bullet || numbered) {
         flushParagraph();
         const type = bullet ? 'ul' : 'ol';
         if (!list || listType !== type) { flushList(); list = document.createElement(type); listType = type; }
-        const li = document.createElement('li'); inline(li, (bullet || numbered)[1]); list.appendChild(li);
+        const li = document.createElement('li');
+        renderInline(li, (bullet || numbered)[1]);
+        list.appendChild(li);
       } else {
-        flushList(); paragraph.push(line);
+        flushList();
+        paragraph.push(line);
       }
     }
-    flushParagraph(); flushList();
+    flushParagraph();
+    flushList();
   }
 
   function messageTools(node,role,value){
+    node.dataset.rawContent=String(value||'');
     const row=document.createElement('div');row.className='david-ai-message-tools';
     const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);row.appendChild(b);};
     make('Copy',()=>copyText(value));
@@ -320,7 +336,7 @@
         const all=[...messages.querySelectorAll('.david-ai-msg')];
         const userNode=role==='user'?node:node.previousElementSibling;
         if(!userNode||!userNode.classList.contains('user'))return;
-        const prompt=role==='user'?next:userNode.textContent;
+        const prompt=role==='user'?next:(userNode.dataset.rawContent||userNode.textContent);
         const userIndex=all.indexOf(userNode);
         history=history.slice(0,Math.max(0,userIndex));
         history.push({role:'user',content:prompt});
@@ -330,7 +346,7 @@
         syncDavidHistory();respondEdited(prompt);
       };
     });
-    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling;if(!prev||!prev.classList.contains('user')||isResponding)return;const prompt=prev.textContent;let cursor=node;while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}history=history.slice(0,-1);syncDavidHistory();respondEdited(prompt);});
+    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling;if(!prev||!prev.classList.contains('user')||isResponding)return;const prompt=prev.dataset.rawContent||prev.textContent;let cursor=node;while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}history=history.slice(0,-1);syncDavidHistory();respondEdited(prompt);});
     node.appendChild(row);
   }
   function respondEdited(prompt){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REGENERATING RESPONSE');
@@ -368,7 +384,7 @@
       if(saved){const found=await davidSupabase.from('david_conversations').select('id').eq('id',saved).maybeSingle();if(!found.error&&found.data)davidConversationId=saved;}
       if(davidConversationId){
         const rows=await davidSupabase.from('david_messages').select('role,content').eq('conversation_id',davidConversationId).order('created_at',{ascending:true}).limit(100);
-        if(!rows.error&&rows.data?.length&&!history.length){const isInternalFailure=value=>/quota exceeded|generativelanguage\.googleapis\.com|aistudio\.google\.com\/docs\/rate-limits|ai\.dev\/rate-limit|CLOUDFLARE_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|stack trace|Gemini request failed/i.test(String(value||''));const restored=rows.data.map(x=>({role:x.role,content:x.role==='assistant'&&isInternalFailure(x.content)?'I’m sorry, I couldn’t complete that request. Please try again in a moment.':x.content}));history=restored;messages.replaceChildren();restored.forEach(x=>{const el=document.createElement('div');el.className='david-ai-msg '+(x.role==='user'?'user':'bot');el.textContent=x.content;messages.appendChild(el);messageTools(el,x.role,x.content);});messages.scrollTop=messages.scrollHeight;welcomed=true;}
+        if(!rows.error&&rows.data?.length&&!history.length){const isInternalFailure=value=>/quota exceeded|generativelanguage\.googleapis\.com|aistudio\.google\.com\/docs\/rate-limits|ai\.dev\/rate-limit|CLOUDFLARE_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|stack trace|Gemini request failed/i.test(String(value||''));const restored=rows.data.map(x=>({role:x.role,content:x.role==='assistant'&&isInternalFailure(x.content)?'I’m sorry, I couldn’t complete that request. Please try again in a moment.':x.content}));history=restored;messages.replaceChildren();restored.forEach(x=>{const el=document.createElement('div');el.className='david-ai-msg '+(x.role==='user'?'user':'bot');renderFormattedText(el,x.content);messages.appendChild(el);messageTools(el,x.role,x.content);});messages.scrollTop=messages.scrollHeight;welcomed=true;}
       }
       setStatus('CONVERSATION SYNCED');
     })().catch(err=>{console.warn('DAVID storage:',err);setStatus('CHAT HISTORY NOT READY');return null;});
@@ -557,7 +573,7 @@
     const filesToSend=pendingFiles.slice();
     const displayQuestion=question||'Please review the attached file(s).';
     const userNode=document.createElement('div');userNode.className='david-ai-msg user';
-    userNode.textContent=displayQuestion+(filesToSend.length?'\n\n📎 '+filesToSend.map(f=>f.name).join(', '):'');
+    renderFormattedText(userNode,displayQuestion+(filesToSend.length?'\n\n📎 '+filesToSend.map(f=>f.name).join(', '):''));
     messages.appendChild(userNode);messageTools(userNode,'user',displayQuestion);messages.scrollTop=messages.scrollHeight;
     history.push({role:'user',content:displayQuestion});
     const thinking=showThinking();setStatus(filesToSend.length?'UPLOADING FILES · PREPARING DAVID':'THINKING · PREPARING A RESPONSE');
@@ -565,7 +581,7 @@
       const attachments=await uploadPendingFiles();
       if(attachments.length){
         const names=attachments.map(f=>f.name);
-        userNode.textContent=displayQuestion+'\n\n📎 '+names.join(', ');messageTools(userNode,'user',displayQuestion);
+        renderFormattedText(userNode,displayQuestion+'\n\n📎 '+names.join(', '));messageTools(userNode,'user',displayQuestion);
         persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
       }else persistDavidMessage('user',displayQuestion);
       const response=await fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question||'Analyse the attached file(s) and help me with them.',mode:'auto',history:history.slice(0,-1),attachments:attachments.map(({name,mimeType,signedUrl})=>({name,mimeType,signedUrl}))})});
