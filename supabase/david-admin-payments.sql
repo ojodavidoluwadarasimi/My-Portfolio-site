@@ -45,3 +45,18 @@ alter table public.david_payment_events enable row level security;
 
 -- Knowledge is deliberately not exposed to visitor sessions. Admin APIs use service-role access
 -- only after validating the exact admin email and Supabase access token.
+
+
+-- Admin-managed catalogue of recurring Paystack plans.
+create table if not exists public.david_plans (
+ plan_code text primary key,
+ name text not null,
+ currency text not null check(currency in ('NGN','USD')),
+ amount integer not null check(amount>0),
+ interval text not null,
+ active boolean not null default true,
+ provider_payload jsonb not null default '{}'::jsonb,
+ created_at timestamptz not null default now()
+);
+alter table public.david_plans enable row level security;
+-- No visitor policies. Plan catalogue is server-only.
