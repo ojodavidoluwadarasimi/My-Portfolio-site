@@ -173,3 +173,16 @@ html.david-ai-fullscreen-open{overflow:hidden}
 .david-ai-scroll-down svg{width:19px;height:19px}
 .david-ai-scroll-down:hover{background:var(--acc);color:#04170C;border-color:var(--acc)}
 @media(prefers-reduced-motion:reduce){.david-ai-scroll-down{transition:none}}
+
+
+/* Readable assistant message typography */
+.david-ai-msg.bot p{margin:0 0 12px;line-height:1.75}
+.david-ai-msg.bot p:last-child{margin-bottom:0}
+.david-ai-msg.bot h2,.david-ai-msg.bot h3,.david-ai-msg.bot h4{margin:16px 0 8px;line-height:1.35;font-weight:750;color:var(--text)}
+.david-ai-msg.bot h2:first-child,.david-ai-msg.bot h3:first-child,.david-ai-msg.bot h4:first-child{margin-top:0}
+.david-ai-msg.bot strong{font-weight:750;color:var(--text)}
+.david-ai-msg.bot em{font-style:italic}
+.david-ai-msg.bot ul,.david-ai-msg.bot ol{margin:4px 0 14px;padding-left:22px}
+.david-ai-msg.bot li{margin:0 0 7px;line-height:1.65;padding-left:2px}
+.david-ai-msg.bot li::marker{color:var(--acc)}
+.david-ai-msg.bot code{padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.08);font-size:.92em}
