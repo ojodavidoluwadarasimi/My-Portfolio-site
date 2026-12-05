@@ -39,3 +39,25 @@ create table if not exists public.david_payment_events (
 alter table public.david_payment_events enable row level security;
 -- No visitor policies. Knowledge, payment and event records are accessed only by
 -- server-side service-role functions after the relevant authorization checks.
+
+
+-- Private diagnostic log for DAVID failures. Only service-role APIs and the
+-- authenticated administrator endpoint may access these records.
+create table if not exists public.david_issue_logs (
+ id uuid primary key default gen_random_uuid(),
+ provider text not null default 'internal',
+ operation text not null default 'chat',
+ severity text not null default 'error' check(severity in ('warning','error','critical')),
+ user_message text,
+ error_message text not null,
+ error_stack text,
+ http_status integer,
+ request_id text,
+ metadata jsonb not null default '{}'::jsonb,
+ resolved boolean not null default false,
+ created_at timestamptz not null default now(),
+ resolved_at timestamptz
+);
+create index if not exists david_issue_logs_created_idx on public.david_issue_logs(created_at desc);
+create index if not exists david_issue_logs_resolved_idx on public.david_issue_logs(resolved,created_at desc);
+alter table public.david_issue_logs enable row level security;
