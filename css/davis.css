@@ -151,3 +151,6 @@ html.david-ai-fullscreen-open{overflow:hidden}
 .david-ai-file-chip button{border:0;background:transparent;color:var(--mute);font-size:16px}
 
 .david-ai-pending-files{align-items:flex-start}.david-ai-file-chip{position:relative;min-height:52px;background:var(--bg-2)}.david-ai-file-preview{width:58px;height:58px;object-fit:cover;border-radius:8px;flex:0 0 58px}.david-ai-file-chip button{font-size:20px;line-height:1;padding:2px 7px}.david-ai-msg.user{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Attachment previews live inside the composer, above the text row. */
+.david-ai-form{flex-wrap:wrap;position:relative}.david-ai-form>.david-ai-pending-files{order:-1;flex:0 0 100%;width:100%;padding:4px 2px 10px;border:0;background:transparent}.david-ai-form>.david-ai-pending-files.has-files{display:flex}.david-ai-form>.david-ai-pending-files .david-ai-file-chip{padding:5px;background:var(--bg-2)}.david-ai-form>.david-ai-attachment-menu{bottom:68px}
