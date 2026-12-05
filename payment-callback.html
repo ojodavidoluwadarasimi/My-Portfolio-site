@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b0a">
+<meta name="robots" content="noindex,nofollow">
+<title>Payment status | DAVID</title>
+<style>
+:root{color-scheme:dark;--bg:#080b0a;--panel:#111714;--line:#26332c;--text:#f2f7f3;--muted:#98a79d;--green:#00d68a;--red:#ff7777;--amber:#f2bd62}*{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 0%,#123126 0,transparent 46%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}.wrap{width:min(100%,510px)}.brand{display:flex;align-items:center;gap:11px;margin:0 0 24px;font-size:12px;letter-spacing:.2em;color:#a8b8ad}.mark{width:36px;height:36px;border:1px solid #28543f;border-radius:12px;display:grid;place-items:center;color:var(--green);font-weight:800;font-size:19px}.card{background:linear-gradient(145deg,#141d18,#0e1310);border:1px solid var(--line);border-radius:25px;padding:clamp(25px,7vw,38px);box-shadow:0 28px 90px #0008}.orb{width:64px;height:64px;border:1px solid #28543f;background:#0d2118;border-radius:50%;display:grid;place-items:center;margin-bottom:24px;color:var(--green)}.orb svg{width:28px;height:28px}.spinner{width:25px;height:25px;border:2px solid #315342;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.04em;margin:0 0 10px}p{color:var(--muted);line-height:1.65;margin:0}.detail{margin-top:25px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:13px}.line{display:flex;justify-content:space-between;gap:16px;font-size:13px}.line span:first-child{color:var(--muted)}.line strong{text-align:right;overflow-wrap:anywhere}.amount{font-size:20px;color:var(--text)}.ref{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin-top:20px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}a,button{border:1px solid #31513f;border-radius:12px;padding:12px 16px;color:var(--text);text-decoration:none;background:#14251b;font:600 13px system-ui;cursor:pointer}a.primary{background:var(--green);border-color:var(--green);color:#062016}.support{margin-top:18px;font-size:12px}.support a{padding:0;border:0;background:none;color:var(--green);font:inherit}.hidden{display:none!important}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <div class="brand"><span class="mark">D</span><span>DAVID / SECURE CHECKOUT</span></div>
+ <section class="card" aria-live="polite" aria-busy="true">
+  <div class="orb" id="orb"><span class="spinner"></span></div>
+  <h1 id="title">Checking your payment</h1>
+  <p id="message">We're confirming the transaction directly with Paystack. Keep this page open for a moment.</p>
+  <div class="detail hidden" id="details">
+   <div class="line"><span>Product</span><strong id="product">DAVID access</strong></div>
+   <div class="line"><span>Amount</span><strong class="amount" id="amount">—</strong></div>
+   <div class="line"><span>Payment status</span><strong id="status">—</strong></div>
+  </div>
+  <div class="ref hidden" id="reference"></div>
+  <div class="actions">
+   <a class="primary hidden" id="continue" href="/">Continue to DAVID</a>
+   <button class="hidden" id="retry" type="button">Check again</button>
+   <a class="hidden" id="home" href="/">Return to website</a>
+  </div>
+ </section>
+ <p class="support">Never share your payment reference or account credentials. Need help? <a href="mailto:ojodavidoluwadarasimi100@gmail.comd">Contact support</a>.</p>
+</main>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const params=new URLSearchParams(location.search);
+ const reference=params.get('reference')||params.get('trxref');
+ let attempts=0,busy=false,timer=null;
+ function money(value,currency){try{return new Intl.NumberFormat(undefined,{style:'currency',currency}).format(value)}catch(_){return value+' '+currency}}
+ function draw(kind,title,message){
+  $('title').textContent=title;$('message').textContent=message;
+  $('orb').innerHTML=kind==='loading'?'<span class="spinner"></span>':kind==='success'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg>':kind==='failed'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 7 10 10M17 7 7 17"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg>';
+  $('orb').style.color=kind==='success'?'#00d68a':kind==='failed'?'#ff7777':'#f2bd62';
+ }
+ function failure(status,message){
+  draw(status==='failed'?'failed':'pending',status==='failed'?'Payment not completed':status==='refunded'?'Payment reversed':'Payment not confirmed',message);
+  $('status').textContent=status||'Not confirmed';$('details').classList.remove('hidden');$('retry').classList.remove('hidden');$('home').classList.remove('hidden');
+  document.querySelector('.card').setAttribute('aria-busy','false');
+ }
+ async function check(){
+  if(busy)return;busy=true;attempts++;clearTimeout(timer);$('retry').classList.add('hidden');
+  draw('loading','Checking your payment','We're confirming the transaction directly with Paystack.');
+  try{
+   if(!reference)throw new Error('No payment reference was returned. If you completed checkout, contact support.');
+   const response=await fetch('/api/david-payment-verify?reference='+encodeURIComponent(reference),{headers:{Accept:'application/json'},cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(data.ok&&data.status==='success'){
+    draw('success','Payment confirmed','Your payment has been verified directly with Paystack.');
+    $('product').textContent=data.product||'DAVID access';$('amount').textContent=money(data.amount,data.currency);$('status').textContent='Successful';$('details').classList.remove('hidden');$('reference').textContent='Reference: '+data.reference;$('reference').classList.remove('hidden');$('continue').classList.remove('hidden');$('home').classList.remove('hidden');
+    document.querySelector('.card').setAttribute('aria-busy','false');
+   }else if(data.status==='pending'&&attempts<4){
+    draw('loading','Payment processing','Paystack has not returned a final status yet. We will check again shortly.');
+    timer=setTimeout(check,3500);
+   }else failure(data.status||'pending',data.message||'We could not confirm a successful payment. You can retry this check.');
+  }catch(error){failure('pending',error.message||'A network issue prevented verification. Please retry.')}
+  finally{busy=false}
+ }
+ $('retry').addEventListener('click',check);
+ if(reference){$('reference').textContent='Reference: '+reference;$('reference').classList.remove('hidden')}
+ check();
+})();
+</script>
+</body>
+</html>
