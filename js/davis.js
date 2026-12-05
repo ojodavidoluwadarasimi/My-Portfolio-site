@@ -584,6 +584,13 @@
         renderFormattedText(userNode,displayQuestion+'\n\n📎 '+names.join(', '));messageTools(userNode,'user',displayQuestion);
         await persistDavidMessage('user',displayQuestion,attachments.map(({name,mimeType,path,size})=>({name,mimeType,path,size})));
       }else await persistDavidMessage('user',displayQuestion);
+      // Answer simple greetings immediately so they never depend on an API round-trip.
+      const isSimpleGreeting = !attachments.length && /^(hi|hello|hey|hiya|yo|good morning|good afternoon|good evening|how are you|what's up|whats up)[!.?,\\s]*$/i.test(question);
+      if (isSimpleGreeting) {
+        const greetingAnswer = 'Hello! I’m here. What would you like to work on today?';
+        await typeMessage(greetingAnswer,{speak:true,thinkingNode:thinking});
+        return;
+      }
       // Route normal conversation through DAVID Chat. Studio is reserved
       // for attachments, image generation, project structures and prototypes.
       const wantsImage = /\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b[\s\S]{0,120}\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(question)
