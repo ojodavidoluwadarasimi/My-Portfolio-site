@@ -24,6 +24,7 @@ module.exports=async(req,res)=>{
    for(const x of [users,chats,messages,payments,pending])if(x.error)throw x.error;
    return send(res,200,{stats:{conversations:users.count||0,messages:messages.count||0,payments:payments.data.filter(x=>x.status==='success').length,pendingKnowledge:pending.data.length},conversations:chats.data,payments:payments.data,knowledge:pending.data});
   }
+  if(req.method==='GET'&&op==='conversation'){const id=String(req.query.id||'');if(!id)return send(res,400,{error:'Conversation ID required'});const result=await sb.from('david_messages').select('id,role,content,attachments,created_at').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);if(result.error)throw result.error;return send(res,200,{messages:result.data});}
   if(req.method==='POST'&&op==='knowledge-review'){
    const {id,status}=req.body||{};if(!id||!['approved','rejected'].includes(status))return send(res,400,{error:'Invalid review request'});
    const r=await sb.from('david_knowledge').update({status,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select().single();if(r.error)throw r.error;return send(res,200,{item:r.data});
