@@ -272,7 +272,7 @@
   function respondEdited(prompt){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REGENERATING RESPONSE');
     fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:'auto',history:history.slice(0,-1)})})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');if(d.artifact)renderStudioArtifact(d.artifact);return d.answer||'Your result is ready.';})
-    .then(answer=>typeMessage(answer,{speak:true,thinkingNode:thinking}))
+    .then(answer=>{typeMessage(answer,{speak:true,thinkingNode:thinking});queueLearning(prompt,answer);})
     .catch(e=>typeMessage('I could not complete that request. '+e.message,{thinkingNode:thinking}))
     .finally(()=>{isResponding=false;setStatus('OJO’S PORTFOLIO ASSISTANT');});
   }
