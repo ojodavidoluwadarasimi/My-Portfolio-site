@@ -234,21 +234,7 @@
     setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
 
-  // Unified workspace tools live inside the existing DAVID assistant.
-  let studioMode = 'auto';
-  const studioLabels = {auto:'Chat',structure:'Project architecture',prototype:'Website prototype',image:'Image designer'};
-  const toolBar = document.createElement('div');
-  toolBar.className = 'david-ai-tools';
-  toolBar.setAttribute('aria-label','DAVID workspace tools');
-  Object.entries(studioLabels).forEach(([mode,label]) => {
-    const button=document.createElement('button'); button.type='button'; button.textContent=label;
-    button.dataset.mode=mode; button.classList.toggle('active',mode==='auto');
-    button.addEventListener('click',()=>{studioMode=mode;toolBar.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));setStatus(label.toUpperCase()+' MODE');input.focus();});
-    toolBar.appendChild(button);
-  });
-  const head=panel.querySelector('.david-ai-head'); head.insertAdjacentElement('afterend',toolBar);
-
-  function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
+  // All capabilities are selected automatically from the visitor's request.\n  const studioMode = 'auto';\n  function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
   function fallbackCopy(value){const t=document.createElement('textarea');t.value=String(value);document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();}
   function messageTools(node,role,value){
     const row=document.createElement('div');row.className='david-ai-message-tools';
@@ -261,17 +247,25 @@
       const actions=document.createElement('div');actions.className='david-ai-message-tools';actions.append(save,cancel);
       node.replaceChildren(editor,actions);editor.focus();
       cancel.onclick=()=>{node.textContent=value;messageTools(node,role,value);};
-      save.onclick=()=>{const next=editor.value.trim();if(!next)return;node.textContent=next;messageTools(node,role,next);
-        const idx=[...messages.querySelectorAll('.david-ai-msg')].indexOf(node);
-        if(role==='user'){history=history.slice(0,Math.max(0,idx));history.push({role:'user',content:next});let n=node.nextElementSibling;while(n){const x=n.nextElementSibling;n.remove();n=x;}respondEdited(next, true);}
-        else {const i=history.findIndex((m,j)=>m.role==='assistant'&&m.content===value);if(i>=0)history[i].content=next;}
+      save.onclick=()=>{const next=editor.value.trim();if(!next||isResponding)return;
+        const all=[...messages.querySelectorAll('.david-ai-msg')];
+        const userNode=role==='user'?node:node.previousElementSibling;
+        if(!userNode||!userNode.classList.contains('user'))return;
+        const prompt=role==='user'?next:userNode.textContent;
+        const userIndex=all.indexOf(userNode);
+        history=history.slice(0,Math.max(0,userIndex));
+        history.push({role:'user',content:prompt});
+        let cursor=userNode.nextElementSibling;
+        while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}
+        userNode.textContent=prompt;messageTools(userNode,'user',prompt);
+        respondEdited(prompt);
       };
     });
-    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling; if(!prev||!prev.classList.contains('user'))return;const prompt=prev.textContent;node.remove();history.pop();respondEdited(prompt, false);});
+    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling;if(!prev||!prev.classList.contains('user')||isResponding)return;const prompt=prev.textContent;let cursor=node;while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}history=history.slice(0,-1);respondEdited(prompt);});
     node.appendChild(row);
   }
-  function respondEdited(prompt, editedUser){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REWORKING RESPONSE');
-    fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:studioMode,history:editedUser?history.slice(0,-1):history.slice(0,-1)})})
+  function respondEdited(prompt){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REGENERATING RESPONSE');
+    fetch('/api/david-ai-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,mode:'auto',history:history.slice(0,-1)})})
     .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');if(d.artifact)renderStudioArtifact(d.artifact);return d.answer||'Your result is ready.';})
     .then(answer=>typeMessage(answer,{speak:true,thinkingNode:thinking}))
     .catch(e=>typeMessage('I could not complete that request. '+e.message,{thinkingNode:thinking}))
