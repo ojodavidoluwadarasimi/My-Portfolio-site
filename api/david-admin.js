@@ -13,18 +13,23 @@ module.exports=async(req,res)=>{
  const op=String(req.query.op||req.body?.op||'overview');
  try{
   if(req.method==='GET'&&op==='overview'){
-   const [users,chats,messages,payments,pending]=await Promise.all([
+   const [users,chats,messages,payments,pending,issues]=await Promise.all([
     sb.from('david_conversations').select('owner_id',{count:'exact',head:true}),
     sb.from('david_conversations').select('id,title,owner_id,created_at,updated_at').order('updated_at',{ascending:false}).limit(30),
     sb.from('david_messages').select('id',{count:'exact',head:true}),
     sb.from('david_payments').select('*').order('created_at',{ascending:false}).limit(50),
     sb.from('david_knowledge').select('id,title,content,status,created_at').eq('status','pending').order('created_at',{ascending:false}).limit(40),
+    sb.from('david_issue_logs').select('id,provider,operation,severity,user_message,error_message,error_stack,http_status,request_id,metadata,resolved,created_at').order('created_at',{ascending:false}).limit(100),
     
    ]);
-   for(const x of [users,chats,messages,payments,pending])if(x.error)throw x.error;
-   return send(res,200,{stats:{conversations:users.count||0,messages:messages.count||0,payments:payments.data.filter(x=>x.status==='success').length,pendingKnowledge:pending.data.length},conversations:chats.data,payments:payments.data,knowledge:pending.data});
+   for(const x of [users,chats,messages,payments,pending,issues])if(x.error)throw x.error;
+   return send(res,200,{stats:{conversations:users.count||0,messages:messages.count||0,payments:payments.data.filter(x=>x.status==='success').length,pendingKnowledge:pending.data.length,openIssues:issues.data.filter(x=>!x.resolved).length},conversations:chats.data,payments:payments.data,knowledge:pending.data,issues:issues.data});
   }
   if(req.method==='GET'&&op==='conversation'){const id=String(req.query.id||'');if(!id)return send(res,400,{error:'Conversation ID required'});const result=await sb.from('david_messages').select('id,role,content,attachments,created_at').eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);if(result.error)throw result.error;return send(res,200,{messages:result.data});}
+  if(req.method==='POST'&&op==='issue-resolve'){
+   const {id,resolved}=req.body||{};if(!id||typeof resolved!=='boolean')return send(res,400,{error:'Invalid issue update'});
+   const r=await sb.from('david_issue_logs').update({resolved,resolved_at:resolved?new Date().toISOString():null}).eq('id',id).select('id,resolved,resolved_at').single();if(r.error)throw r.error;return send(res,200,{item:r.data});
+  }
   if(req.method==='POST'&&op==='knowledge-review'){
    const {id,status}=req.body||{};if(!id||!['approved','rejected'].includes(status))return send(res,400,{error:'Invalid review request'});
    const r=await sb.from('david_knowledge').update({status,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select().single();if(r.error)throw r.error;return send(res,200,{item:r.data});
