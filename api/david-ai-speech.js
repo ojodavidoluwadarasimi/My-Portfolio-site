@@ -8,24 +8,36 @@ function send(res, status, body) {
   return res.status(status).json(body);
 }
 
-function pcmToWav(pcm, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
+function pcmToCompactWav(pcm) {
+  // Gemini returns 24 kHz, signed 16-bit mono PCM. Convert to 12 kHz,
+  // unsigned 8-bit PCM to keep long voice replies below Vercel's 4.5 MB
+  // Function response limit while preserving a single continuous recording.
+  const inputSamples = Math.floor(pcm.length / 2);
+  const output = Buffer.alloc(Math.ceil(inputSamples / 2));
+  for (let out = 0, sample = 0; sample < inputSamples; out++, sample += 2) {
+    const first = pcm.readInt16LE(sample * 2);
+    const secondIndex = sample + 1;
+    const second = secondIndex < inputSamples ? pcm.readInt16LE(secondIndex * 2) : first;
+    const averaged = (first + second) / 2;
+    output[out] = Math.max(0, Math.min(255, Math.round(averaged / 256 + 128)));
+  }
+
+  const sampleRate = 12000, channels = 1, bitsPerSample = 8;
   const header = Buffer.alloc(44);
-  const byteRate = sampleRate * channels * bitsPerSample / 8;
-  const blockAlign = channels * bitsPerSample / 8;
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + pcm.length, 4);
+  header.writeUInt32LE(36 + output.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20);
   header.writeUInt16LE(channels, 22);
   header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt32LE(sampleRate * channels * bitsPerSample / 8, 28);
+  header.writeUInt16LE(channels * bitsPerSample / 8, 32);
   header.writeUInt16LE(bitsPerSample, 34);
   header.write('data', 36);
-  header.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([header, pcm]);
+  header.writeUInt32LE(output.length, 40);
+  return Buffer.concat([header, output]);
 }
 
 module.exports = async function handler(req, res) {
@@ -93,12 +105,18 @@ module.exports = async function handler(req, res) {
     // Gemini TTS returns raw 24 kHz, 16-bit, mono PCM audio.
     const pcm = Buffer.from(audioPart.inlineData.data, 'base64');
     if (!pcm.length) return send(res, 502, { error: 'Gemini returned an empty audio stream.' });
-    const wav = pcmToWav(pcm);
+    const wav = pcmToCompactWav(pcm);
+    const encodedAudio = wav.toString('base64');
+    if (encodedAudio.length > 4_000_000) {
+      return send(res, 413, { error: 'This reply is too long for one audio response. Please shorten the question so DAVID can speak the complete answer.' });
+    }
 
     return send(res, 200, {
-      audio: wav.toString('base64'),
+      audio: encodedAudio,
       mimeType: 'audio/wav',
-      voice: VOICE
+      voice: VOICE,
+      durationSeconds: Math.round((pcm.length / 2 / 24000) * 10) / 10,
+      audioBytes: wav.length
     });
   } catch (error) {
     return send(res, 502, { error: 'Gemini voice generation is temporarily unavailable.' });
