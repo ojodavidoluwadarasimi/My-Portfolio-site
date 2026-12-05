@@ -1,59 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07110d">
-<title>DAVID Project Studio · Ojo David</title>
-<link rel="stylesheet" href="css/project-studio.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07100d">
+<title>DAVID AI · Project Studio</title><meta name="description" content="A conversational workspace to think, design, architect and build with DAVID.">
+<link rel="stylesheet" href="css/project-studio.css"><script src="js/project-studio.js" defer></script>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="index.html"><span class="brand-mark">D</span><span>DAVID <small>PROJECT STUDIO</small></span></a>
-  <a class="back-link" href="index.html">← Back to portfolio</a>
-</header>
-<main class="shell">
-  <section class="intro">
-    <p class="eyebrow">FROM IDEA TO INTERACTIVE CONCEPT</p>
-    <h1>Let's shape the<br><span>next big idea.</span></h1>
-    <p class="intro-copy">Describe what you want to build. DAVID will turn the brief into a project plan and a responsive website concept you can explore.</p>
-  </section>
-  <section class="workspace">
-    <form id="studio-form" class="brief-card">
-      <div class="card-heading"><div><p class="eyebrow">01 / PROJECT BRIEF</p><h2>Tell us what you're imagining</h2></div><span class="step">01</span></div>
-      <label>Business or product name <span>Optional</span><input name="businessName" maxlength="120" placeholder="e.g. Northstar Fashion"></label>
-      <label>What kind of business is it? <span>Optional</span><input name="businessType" maxlength="160" placeholder="e.g. Fashion store, real estate, SaaS"></label>
-
-      <label>Describe your idea <b>*</b><textarea name="idea" required minlength="20" maxlength="4000" rows="5" placeholder="What should the website do? What problem does it solve? Describe the experience you want visitors to have..."></textarea></label>
-      <label>Who will use it? <span>Optional</span><input name="audience" maxlength="300" placeholder="e.g. Young professionals, local businesses"></label>
-      <label>Visual direction <span>Optional</span><select name="style"><option value="">Choose for me</option><option>Minimal and editorial</option><option>Premium and luxurious</option><option>Bold, energetic and colourful</option><option>Futuristic and technology-focused</option><option>Warm, friendly and approachable</option><option>Corporate and trustworthy</option></select></label>
-      <label>Features you already have in mind <span>Optional</span><textarea name="features" rows="3" maxlength="800" placeholder="e.g. Booking, product catalogue, payments, dashboard, contact form"></textarea></label>
-      <button class="generate" id="generate-btn" type="submit"><span>Generate my free project concept</span><span aria-hidden="true">↗</span></button>
-
-      <p class="form-note">DAVID creates a concept and frontend prototype. Real payments, accounts and backend services require a separate implementation.</p>
-      <p class="error" id="form-error" role="alert"></p>
-    </form>
-    <section class="results" id="results" aria-live="polite">
-      <div class="empty-state" id="empty-state"><div class="orbit">✳</div><p class="eyebrow">YOUR WORKSPACE</p><h2>Your idea deserves<br>a proper first draft.</h2><p>Your project plan and interactive website preview will appear here after generation.</p></div>
-      <div class="loading-state" id="loading-state" hidden><div class="loader"></div><p class="eyebrow">DAVID IS DESIGNING</p><h2>Turning your brief<br>into a concept.</h2><p>Planning the experience, structuring the pages and building your first prototype. This can take a little while.</p></div>
-      <div class="project-output" id="project-output" hidden>
-        <div class="output-heading"><div><p class="eyebrow">02 / PROJECT BLUEPRINT</p><h2 id="project-name"></h2><p id="project-summary"></p></div><button id="new-brief" class="text-button" type="button">New brief ↺</button></div>
-        <div class="blueprint-grid">
-          <article class="blueprint-block"><h3>Design direction</h3><p id="design-direction"></p></article>
-          <article class="blueprint-block"><h3>Target audience</h3><p id="target-audience"></p></article>
-          <article class="blueprint-block"><h3>Pages</h3><ul id="pages-list"></ul></article>
-          <article class="blueprint-block"><h3>Core features</h3><ul id="features-list"></ul></article>
-          <article class="blueprint-block"><h3>Suggested stack</h3><div id="stack-list" class="chips"></div></article>
-          <article class="blueprint-block"><h3>Build milestones</h3><ol id="milestones-list"></ol></article>
-        </div>
-        <div class="preview-heading"><div><p class="eyebrow">03 / LIVE WEBSITE CONCEPT</p><h2>Explore the first draft</h2></div><button id="download-html" class="outline-button" type="button">Download HTML ↓</button></div>
-        <div class="preview-frame"><div class="preview-bar"><span></span><span></span><span></span><small>CLIENT WEBSITE PREVIEW</small></div><iframe id="site-preview" title="Generated client website preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>
-        <p class="preview-note">Interactive frontend concept only. Sample content is illustrative. Production features and integrations still need implementation.</p>
-      </div>
-    </section>
-  </section>
-</main>
-<footer><span>DAVID PROJECT STUDIO</span><span>Built for turning ideas into useful products.</span></footer>
-<script src="js/project-studio.js" defer></script>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">D</span><span>DAVID <small>PROJECT STUDIO</small></span></a><div class="top-actions"><span class="free-tag">FREE WORKSPACE</span><a class="back-link" href="index.html">← Portfolio</a></div></header>
+<main class="app-shell">
+<aside class="sidebar"><button id="new-chat" class="new-chat"><span>＋</span> New conversation</button><div class="side-label">WORKSPACE TOOLS</div><button class="tool-link active" data-mode="auto"><span>✳</span> Ask DAVID <kbd>⌘ 1</kbd></button><button class="tool-link" data-mode="structure"><span>⌘</span> Project architecture <kbd>⌘ 2</kbd></button><button class="tool-link" data-mode="prototype"><span>▧</span> Website prototype <kbd>⌘ 3</kbd></button><button class="tool-link" data-mode="image"><span>◈</span> Image designer <kbd>⌘ 4</kbd></button><div class="side-bottom"><div class="status-dot"></div><span>DAVID is ready</span><small>Powered by Gemini</small></div></aside>
+<section class="chat-panel"><div class="chat-top"><div><p class="eyebrow">YOUR CREATIVE WORKSPACE</p><h1 id="chat-title">What are we building?</h1></div><button id="clear-chat" class="icon-button" title="Clear conversation" aria-label="Clear conversation">↺</button></div>
+<div id="messages" class="messages" aria-live="polite"><div class="welcome" id="welcome"><div class="welcome-mark">D<span>✳</span></div><p class="eyebrow">IDEAS INTO REAL PRODUCTS</p><h2>Think it. Design it.<br><em>Build it.</em></h2><p class="welcome-copy">Talk naturally with DAVID. Plan an architecture, create an interactive website concept or design an image. Everything happens in this conversation.</p><div class="suggestions"><button class="suggestion" data-prompt="Design a scalable school management system architecture using React, FastAPI and PostgreSQL. Show me the complete folder structure and explain the important directories."><span>⌘</span><b>Design a project architecture</b><small>Generate a structured folder tree</small></button><button class="suggestion" data-prompt="Create a premium, responsive website prototype for a modern fashion brand. Include a homepage, product cards, filters, and a working shopping bag interaction."><span>▧</span><b>Build a website prototype</b><small>Explore an interactive first draft</small></button><button class="suggestion" data-prompt="Create a premium futuristic abstract visual for a technology brand. Deep charcoal background, electric green light trails, refined composition, no text."><span>◈</span><b>Design an image</b><small>Generate a visual from a prompt</small></button></div></div></div>
+<div class="composer-wrap"><div class="mode-indicator"><span class="mode-dot"></span><span id="mode-label">Ask DAVID · Automatic</span><button id="mode-reset" type="button">Change tool</button></div><form id="chat-form"><textarea id="prompt-input" rows="1" maxlength="6000" placeholder="Message DAVID… (describe what you want to create)" aria-label="Message DAVID" required></textarea><div class="composer-bottom"><span>Enter to send · Shift + Enter for a new line</span><button id="send-button" type="submit" aria-label="Send message"><span>↑</span></button></div></form><p class="disclaimer">DAVID can make mistakes. Review generated code and architecture before using them in production.</p></div></section></main>
+</body></html>
