@@ -16,7 +16,7 @@
  <section class="card" aria-live="polite" aria-busy="true">
   <div class="orb" id="orb"><span class="spinner"></span></div>
   <h1 id="title">Checking your payment</h1>
-  <p id="message">We're confirming the transaction directly with Paystack. Keep this page open for a moment.</p>
+  <p id="message">We are confirming the transaction directly with Paystack. Keep this page open for a moment.</p>
   <div class="detail hidden" id="details">
    <div class="line"><span>Product</span><strong id="product">DAVID access</strong></div>
    <div class="line"><span>Amount</span><strong class="amount" id="amount">—</strong></div>
@@ -50,7 +50,7 @@
  }
  async function check(){
   if(busy)return;busy=true;attempts++;clearTimeout(timer);$('retry').classList.add('hidden');
-  draw('loading','Checking your payment','We're confirming the transaction directly with Paystack.');
+  draw('loading','Checking your payment','We are confirming the transaction directly with Paystack.');
   try{
    if(!reference)throw new Error('No payment reference was returned. If you completed checkout, contact support.');
    const response=await fetch('/api/david-payment-verify?reference='+encodeURIComponent(reference),{headers:{Accept:'application/json'},cache:'no-store'});
