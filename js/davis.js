@@ -183,6 +183,7 @@
         messages.scrollTop = messages.scrollHeight;
         await sleep(text[i] === ',' ? 35 : 5);
       }
+      renderFormattedText(node,text);
       history.push({ role: 'assistant', content: text });
       persistDavidMessage('assistant', text);
       messageTools(node, 'assistant', text);
@@ -200,7 +201,7 @@
       try { audioBuffer = await audioContext.decodeAudioData(wav.slice(0)); }
       catch (decodeError) { throw new Error('Browser could not decode Gemini audio: ' + decodeError.message); }
       if (!voiceEnabled) {
-        node.textContent = text;
+        renderFormattedText(node,text);
         history.push({ role: 'assistant', content: text });
         persistDavidMessage('assistant', text);
         messageTools(node, 'assistant', text);
@@ -257,6 +258,53 @@
   const studioMode = 'auto';
   function copyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(String(value)).catch(()=>fallbackCopy(value));else fallbackCopy(value);}
   function fallbackCopy(value){const t=document.createElement('textarea');t.value=String(value);document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();}
+  // Render a safe, readable subset of Markdown without exposing marker characters.
+  function renderFormattedText(node, value) {
+    node.replaceChildren();
+    const inline = (parent, source) => {
+      const pattern = /(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|\x60[^\x60]+\x60)/g;
+      let cursor = 0, match;
+      while ((match = pattern.exec(source))) {
+        if (match.index > cursor) parent.appendChild(document.createTextNode(source.slice(cursor, match.index)));
+        const token = match[0], content = token.slice(token.startsWith('**') ? 2 : 1, token.startsWith('**') ? -2 : -1);
+        const el = document.createElement(token.startsWith('**') ? 'strong' : token.startsWith('*') ? 'em' : 'code');
+        el.textContent = content;
+        parent.appendChild(el);
+        cursor = pattern.lastIndex;
+      }
+      if (cursor < source.length) parent.appendChild(document.createTextNode(source.slice(cursor)));
+    };
+    const lines = String(value || '').replace(/\\r/g, '').split('\\n');
+    let paragraph = [], list = null, listType = null;
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      const p = document.createElement('p');
+      inline(p, paragraph.join(' '));
+      node.appendChild(p); paragraph = [];
+    };
+    const flushList = () => { if (list) node.appendChild(list); list = null; listType = null; };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { flushParagraph(); flushList(); continue; }
+      const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+      const bullet = line.match(/^[-*+]\\s+(.+)$/);
+      const numbered = line.match(/^\\d+[.)]\\s+(.+)$/);
+      if (heading) {
+        flushParagraph(); flushList();
+        const h = document.createElement('h' + Math.min(heading[1].length + 1, 4));
+        inline(h, heading[2]); node.appendChild(h);
+      } else if (bullet || numbered) {
+        flushParagraph();
+        const type = bullet ? 'ul' : 'ol';
+        if (!list || listType !== type) { flushList(); list = document.createElement(type); listType = type; }
+        const li = document.createElement('li'); inline(li, (bullet || numbered)[1]); list.appendChild(li);
+      } else {
+        flushList(); paragraph.push(line);
+      }
+    }
+    flushParagraph(); flushList();
+  }
+
   function messageTools(node,role,value){
     const row=document.createElement('div');row.className='david-ai-message-tools';
     const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);row.appendChild(b);};
@@ -267,7 +315,7 @@
       const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
       const actions=document.createElement('div');actions.className='david-ai-message-tools';actions.append(save,cancel);
       node.replaceChildren(editor,actions);editor.focus();
-      cancel.onclick=()=>{node.textContent=value;messageTools(node,role,value);};
+      cancel.onclick=()=>{renderFormattedText(node,value);messageTools(node,role,value);};
       save.onclick=()=>{const next=editor.value.trim();if(!next||isResponding)return;
         const all=[...messages.querySelectorAll('.david-ai-msg')];
         const userNode=role==='user'?node:node.previousElementSibling;
@@ -278,7 +326,7 @@
         history.push({role:'user',content:prompt});
         let cursor=userNode.nextElementSibling;
         while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}
-        userNode.textContent=prompt;messageTools(userNode,'user',prompt);
+        renderFormattedText(userNode,prompt);messageTools(userNode,'user',prompt);
         syncDavidHistory();respondEdited(prompt);
       };
     });
@@ -364,7 +412,7 @@
   function addMessage(text, who) {
     const node = document.createElement('div');
     node.className = 'david-ai-msg ' + who;
-    node.textContent = text;
+    renderFormattedText(node,text);
     messages.appendChild(node);
     messageTools(node, who === 'user' ? 'user' : 'assistant', text);
     messages.scrollTop = messages.scrollHeight;
