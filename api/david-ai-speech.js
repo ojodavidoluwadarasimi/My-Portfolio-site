@@ -1,5 +1,5 @@
 // Server-side Gemini text-to-speech for DAVID. The API key never reaches the browser.
-const MODEL = 'gemini-2.5-flash-preview-tts';
+const MODEL = 'gemini-3.1-flash-tts-preview';
 const VOICE = 'Charon'; // Gemini's prebuilt masculine, informative voice.
 
 function send(res, status, body) {
@@ -89,7 +89,11 @@ module.exports = async function handler(req, res) {
       .flatMap(candidate => candidate.content?.parts || [])
       .find(part => part.inlineData?.data);
 
-    if (!audioPart) return send(res, 502, { error: 'Gemini returned no audio for this response.' });
+    if (!audioPart) {
+      const finishReason = data.candidates?.[0]?.finishReason || 'unknown';
+      console.error('DAVID TTS returned no audio:', { model: MODEL, finishReason, responseId: data.responseId });
+      return send(res, 502, { error: 'Gemini returned no audio (finish reason: ' + finishReason + '). Please try again.', model: MODEL, finishReason });
+    }
 
     // Gemini TTS returns raw 24 kHz, 16-bit, mono PCM audio.
     const pcm = Buffer.from(audioPart.inlineData.data, 'base64');
