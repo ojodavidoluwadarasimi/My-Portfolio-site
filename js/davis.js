@@ -186,6 +186,7 @@
       if (!voiceEnabled) {
         node.textContent = text;
         history.push({ role: 'assistant', content: text });
+        persistDavidMessage('assistant', text);
         messageTools(node, 'assistant', text);
         messages.appendChild(node);
         return;
@@ -231,6 +232,7 @@
     }
 
     history.push({ role: 'assistant', content: text });
+    persistDavidMessage('assistant', text);
     if (speak && status && status.textContent.startsWith('VOICE ERROR')) return;
     setStatus('OJO’S PORTFOLIO ASSISTANT');
   }
@@ -261,10 +263,10 @@
         let cursor=userNode.nextElementSibling;
         while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}
         userNode.textContent=prompt;messageTools(userNode,'user',prompt);
-        respondEdited(prompt);
+        syncDavidHistory();respondEdited(prompt);
       };
     });
-    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling;if(!prev||!prev.classList.contains('user')||isResponding)return;const prompt=prev.textContent;let cursor=node;while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}history=history.slice(0,-1);respondEdited(prompt);});
+    if(role==='assistant')make('Regenerate',()=>{const prev=node.previousElementSibling;if(!prev||!prev.classList.contains('user')||isResponding)return;const prompt=prev.textContent;let cursor=node;while(cursor){const following=cursor.nextElementSibling;if(cursor.classList.contains('david-ai-msg')||cursor.classList.contains('david-ai-artifact')||cursor.classList.contains('david-ai-actions'))cursor.remove();cursor=following;}history=history.slice(0,-1);syncDavidHistory();respondEdited(prompt);});
     node.appendChild(row);
   }
   function respondEdited(prompt){if(isResponding)return;const thinking=showThinking();isResponding=true;setStatus('THINKING · REGENERATING RESPONSE');
@@ -314,6 +316,14 @@
       if(!davidConversationId){const created=await davidSupabase.from('david_conversations').insert({owner_id:davidVisitorId,title:String(content).slice(0,70)||'New conversation'}).select('id').single();if(created.error)throw created.error;davidConversationId=created.data.id;localStorage.setItem('david-ai-conversation-id',davidConversationId);}
       const saved=await davidSupabase.from('david_messages').insert({conversation_id:davidConversationId,owner_id:davidVisitorId,role,content,attachments});if(saved.error)throw saved.error;
     }catch(err){console.warn('DAVID message save:',err);}
+  }
+
+  async function syncDavidHistory(){
+    await initDavidStorage();if(!davidSupabase||!davidVisitorId||!davidConversationId)return;
+    const removed=await davidSupabase.from('david_messages').delete().eq('conversation_id',davidConversationId).eq('owner_id',davidVisitorId);
+    if(removed.error){console.warn('DAVID history sync delete failed:',removed.error);return;}
+    const rows=history.filter(x=>['user','assistant'].includes(x.role)&&typeof x.content==='string').map(x=>({conversation_id:davidConversationId,owner_id:davidVisitorId,role:x.role,content:x.content}));
+    if(rows.length){const saved=await davidSupabase.from('david_messages').insert(rows);if(saved.error)console.warn('DAVID history sync insert failed:',saved.error);}
   }
 
   // Screenshot-matched + menu with native Camera, Photos and Files pickers.
