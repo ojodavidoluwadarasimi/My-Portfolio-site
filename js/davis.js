@@ -284,6 +284,54 @@
   const includesAny = (text, terms) => terms.some(term => text.includes(term));
   const safe = value => String(value || '').replace(/[<>]/g, '');
 
+  // Supabase anonymous visitor identity and conversation persistence.
+  let davidSupabase=null,davidVisitorId=null,davidConversationId=null,davidStoragePromise=null;
+  async function initDavidStorage(){
+    if(davidStoragePromise)return davidStoragePromise;
+    davidStoragePromise=(async()=>{
+      const cfg=window.DAVID_SUPABASE_CONFIG;
+      if(!cfg||!window.supabase?.createClient)throw new Error('Supabase client not loaded');
+      davidSupabase=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      let session=await davidSupabase.auth.getSession();if(session.error)throw session.error;
+      if(!session.data.session){const auth=await davidSupabase.auth.signInAnonymously();if(auth.error)throw auth.error;session={data:{session:auth.data.session}};}
+      davidVisitorId=session.data.session?.user?.id;
+      const saved=localStorage.getItem('david-ai-conversation-id');
+      if(saved){const found=await davidSupabase.from('david_conversations').select('id').eq('id',saved).maybeSingle();if(!found.error&&found.data)davidConversationId=saved;}
+      if(davidConversationId){
+        const rows=await davidSupabase.from('david_messages').select('role,content').eq('conversation_id',davidConversationId).order('created_at',{ascending:true}).limit(100);
+        if(!rows.error&&rows.data?.length&&!history.length){history=rows.data.map(x=>({role:x.role,content:x.content}));messages.replaceChildren();rows.data.forEach(x=>{const el=document.createElement('div');el.className='david-ai-msg '+(x.role==='user'?'user':'bot');el.textContent=x.content;messages.appendChild(el);messageTools(el,x.role,x.content);});messages.scrollTop=messages.scrollHeight;welcomed=true;}
+      }
+      setStatus('CONVERSATION SYNCED');
+    })().catch(err=>{console.warn('DAVID storage:',err);setStatus('CHAT HISTORY NOT READY');return null;});
+    return davidStoragePromise;
+  }
+  async function persistDavidMessage(role,content){
+    await initDavidStorage();if(!davidSupabase||!davidVisitorId||!content)return;
+    try{
+      if(!davidConversationId){const created=await davidSupabase.from('david_conversations').insert({owner_id:davidVisitorId,title:String(content).slice(0,70)||'New conversation'}).select('id').single();if(created.error)throw created.error;davidConversationId=created.data.id;localStorage.setItem('david-ai-conversation-id',davidConversationId);}
+      const saved=await davidSupabase.from('david_messages').insert({conversation_id:davidConversationId,owner_id:davidVisitorId,role,content});if(saved.error)throw saved.error;
+    }catch(err){console.warn('DAVID message save:',err);}
+  }
+
+  // Screenshot-matched + menu with native Camera, Photos and Files pickers.
+  const attachButton=document.createElement('button');attachButton.type='button';attachButton.className='david-ai-attach';attachButton.textContent='+';attachButton.setAttribute('aria-label','Attach files');
+  const attachMenu=document.createElement('div');attachMenu.className='david-ai-attachment-menu';attachMenu.setAttribute('role','menu');
+  const pendingFiles=[];const pendingBar=document.createElement('div');pendingBar.className='david-ai-pending-files';
+  const pickers={
+    camera:Object.assign(document.createElement('input'),{type:'file',accept:'image/*',capture:'environment'}),
+    photos:Object.assign(document.createElement('input'),{type:'file',accept:'image/*',multiple:true}),
+    files:Object.assign(document.createElement('input'),{type:'file',multiple:true})
+  };
+  Object.values(pickers).forEach(p=>{p.hidden=true;form.appendChild(p);});
+  [['camera','◎','Camera'],['photos','▧','Photos'],['files','♧','Files'],['plugins','◉','Plugins']].forEach(([key,icon,label])=>{
+    const item=document.createElement('button');item.type='button';item.setAttribute('role','menuitem');item.innerHTML='<span class="attach-icon">'+icon+'</span><span>'+label+'</span>';
+    item.addEventListener('click',()=>{attachMenu.classList.remove('is-open');if(pickers[key])pickers[key].click();else setStatus('PLUGINS NOT CONNECTED YET');});attachMenu.appendChild(item);
+  });
+  function renderPendingFiles(){pendingBar.replaceChildren();pendingBar.classList.toggle('has-files',pendingFiles.length>0);pendingFiles.forEach((file,index)=>{const chip=document.createElement('div');chip.className='david-ai-file-chip';const label=document.createElement('span');label.textContent=file.name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.onclick=()=>{pendingFiles.splice(index,1);renderPendingFiles();};chip.append(label,remove);pendingBar.appendChild(chip);});}
+  Object.values(pickers).forEach(p=>p.addEventListener('change',()=>{Array.from(p.files||[]).forEach(file=>{if(!pendingFiles.some(f=>f.name===file.name&&f.size===file.size))pendingFiles.push(file);});renderPendingFiles();p.value='';}));
+  attachButton.addEventListener('click',()=>attachMenu.classList.toggle('is-open'));
+  document.addEventListener('click',event=>{if(!attachMenu.contains(event.target)&&event.target!==attachButton)attachMenu.classList.remove('is-open');});
+  form.insertBefore(attachButton,micButton);form.insertBefore(attachMenu,form.firstChild);form.insertAdjacentElement('afterend',pendingBar);
   function addMessage(text, who) {
     const node = document.createElement('div');
     node.className = 'david-ai-msg ' + who;
@@ -291,7 +339,7 @@
     messages.appendChild(node);
     messageTools(node, who === 'user' ? 'user' : 'assistant', text);
     messages.scrollTop = messages.scrollHeight;
-    history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });
+    history.push({ role: who === 'user' ? 'user' : 'assistant', content: text });\n    persistDavidMessage(who === 'user' ? 'user' : 'assistant', text);
   }
 
   function addActions(actions) {
@@ -414,9 +462,9 @@
     setStatus('THINKING · PREPARING A RESPONSE');
 
     try {
-    if (studioMode !== 'auto') {
+    if (/\\b(project structure|folder structure|architecture|directory tree|scaffold|website|web app|landing page|prototype|generate (an )?(image|logo|poster|illustration)|design (an )?(image|logo|poster|illustration))\\b/i.test(question)) {
       try {
-        const response = await fetch('/api/david-ai-studio', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,mode:studioMode,history:history.slice(0,-1)})});
+        const response = await fetch('/api/david-ai-studio', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,mode:'auto',history:history.slice(0,-1)})});
         const data = await response.json().catch(()=>({}));
         if (!response.ok) throw new Error(data.error || 'DAVID workspace request failed.');
         if (data.artifact) renderStudioArtifact(data.artifact);
