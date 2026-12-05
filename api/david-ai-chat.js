@@ -24,7 +24,7 @@ async function gemini(contents, systemInstruction) {
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemInstruction }] },
       contents,
-      generationConfig: { temperature: 0.65, maxOutputTokens: 900 }
+      generationConfig: { temperature: 0.55, maxOutputTokens: 450 }
     })
   });
   const data = await response.json().catch(() => ({}));
@@ -56,7 +56,7 @@ async function searchWeb(query) {
 
 function toGeminiContents(history, message) {
   const valid = history.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
-    .slice(-12).map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content.slice(0, 3000) }] }));
+    .slice(-6).map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content.slice(0, 3000) }] }));
   valid.push({ role: 'user', parts: [{ text: message }] });
   return valid;
 }
