@@ -154,3 +154,22 @@ html.david-ai-fullscreen-open{overflow:hidden}
 
 /* Attachment previews live inside the composer, above the text row. */
 .david-ai-form{flex-wrap:wrap;position:relative}.david-ai-form>.david-ai-pending-files{order:-1;flex:0 0 100%;width:100%;padding:4px 2px 10px;border:0;background:transparent}.david-ai-form>.david-ai-pending-files.has-files{display:flex}.david-ai-form>.david-ai-pending-files .david-ai-file-chip{padding:5px;background:var(--bg-2)}.david-ai-form>.david-ai-attachment-menu{bottom:68px}
+
+
+/* Floating scroll-to-latest control inside DAVID conversation */
+#david-ai-panel{position:fixed}
+.david-ai-scroll-down{
+  position:absolute;z-index:9;right:18px;bottom:142px;
+  width:38px;height:38px;display:grid;place-items:center;
+  border:1px solid var(--line-2);border-radius:50%;
+  background:var(--bg-2);color:var(--acc);
+  box-shadow:0 5px 18px rgba(0,0,0,.28);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(7px);
+  transition:opacity .18s ease,transform .18s ease,visibility .18s;
+  cursor:pointer
+}
+.david-ai-scroll-down.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+.david-ai-scroll-down svg{width:19px;height:19px}
+.david-ai-scroll-down:hover{background:var(--acc);color:#04170C;border-color:var(--acc)}
+@media(prefers-reduced-motion:reduce){.david-ai-scroll-down{transition:none}}
