@@ -380,12 +380,25 @@
       let session=await davidSupabase.auth.getSession();if(session.error)throw session.error;
       if(!session.data.session){const auth=await davidSupabase.auth.signInAnonymously();if(auth.error)throw auth.error;session={data:{session:auth.data.session}};}
       davidVisitorId=session.data.session?.user?.id;
-      // Keep old conversations in Supabase for admin review, but do not
-      // inject stale turns into a fresh page session.
-      davidConversationId=null;
-      localStorage.removeItem('david-ai-conversation-id');
-      history=[];
-      welcomed=false;
+      // Resume only the visitor's own last conversation. This makes the chat
+      // survive refreshes without ever loading another visitor's messages.
+      const savedId=localStorage.getItem('david-ai-conversation-id');
+      if(savedId){
+        const convo=await davidSupabase.from('david_conversations').select('id').eq('id',savedId).eq('owner_id',davidVisitorId).maybeSingle();
+        if(!convo.error&&convo.data){
+          const prior=await davidSupabase.from('david_messages').select('role,content,created_at').eq('conversation_id',savedId).eq('owner_id',davidVisitorId).order('created_at',{ascending:true}).limit(80);
+          if(!prior.error&&prior.data?.length){
+            davidConversationId=savedId;
+            history=prior.data.filter(m=>['user','assistant'].includes(m.role)).map(m=>({role:m.role,content:m.content}));
+            welcomed=true;
+            prior.data.forEach(m=>{
+              const node=document.createElement('div');node.className='david-ai-msg '+(m.role==='user'?'user':'bot');
+              renderFormattedText(node,m.content);messages.appendChild(node);messageTools(node,m.role,m.content);
+            });
+            messages.scrollTop=messages.scrollHeight;
+          } else { localStorage.removeItem('david-ai-conversation-id'); }
+        } else { localStorage.removeItem('david-ai-conversation-id'); }
+      }
       setStatus('READY');
     })().catch(err=>{console.warn('DAVID storage:',err);setStatus('CHAT HISTORY NOT READY');return null;});
     return davidStoragePromise;
@@ -441,18 +454,56 @@
     const row = document.createElement('div');
     row.className = 'david-ai-actions';
     actions.forEach(action => {
+      if(action.kind==='lead'){
+        const button=document.createElement('button');button.type='button';button.className='david-ai-action';button.textContent=action.label;
+        button.addEventListener('click',showLeadCapture);row.appendChild(button);return;
+      }
       const link = document.createElement('a');
       link.className = 'david-ai-action';
       link.href = action.url;
       link.textContent = action.label;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+      if(!action.internal){link.target = '_blank';link.rel = 'noopener noreferrer';}
       row.appendChild(link);
     });
     messages.appendChild(row);
     messages.scrollTop = messages.scrollHeight;
+    updateScrollDown();
   }
 
+  function handoffUrl(){
+    const summary=history.slice(-8).map(m=>(m.role==='user'?'Visitor: ':'DAVID: ')+m.content).join('\n').slice(0,2200);
+    return WHATSAPP+'?text='+encodeURIComponent('Hello Ojo, I spoke with DAVID AI on your portfolio. Here is a short summary of what I need:\n\n'+summary+'\n\nPlease let me know the next step.');
+  }
+
+  function showLeadCapture(){
+    const card=document.createElement('section');card.className='david-ai-lead-card';
+    const heading=document.createElement('strong');heading.textContent='Leave Ojo a message';card.appendChild(heading);
+    const note=document.createElement('p');note.textContent='Add your details and a short note. WhatsApp will open with your conversation summary ready to send.';card.appendChild(note);
+    const name=document.createElement('input');name.type='text';name.placeholder='Your name';name.autocomplete='name';name.maxLength=100;
+    const contact=document.createElement('input');contact.type='text';contact.placeholder='WhatsApp number or email';contact.autocomplete='email';contact.maxLength=160;
+    const details=document.createElement('textarea');details.placeholder='What would you like Ojo to help with?';details.rows=3;details.maxLength=1200;
+    const submit=document.createElement('button');submit.type='button';submit.textContent='Continue to WhatsApp';
+    const error=document.createElement('small');error.setAttribute('role','alert');
+    [name,contact,details].forEach(el=>{el.className='david-ai-lead-field';card.appendChild(el);});
+    card.append(submit,error);submit.addEventListener('click',()=>{
+      if(!name.value.trim()||!contact.value.trim()){error.textContent='Please add your name and a contact detail.';return;}
+      const body='Hello Ojo, I would like to discuss a project.\nName: '+name.value.trim()+'\nContact: '+contact.value.trim()+'\nRequest: '+(details.value.trim()||'Please follow up with me.')+'\n\nConversation summary:\n'+history.slice(-8).map(m=>(m.role==='user'?'Visitor: ':'DAVID: ')+m.content).join('\n').slice(0,1800);
+      window.open(WHATSAPP+'?text='+encodeURIComponent(body),'_blank','noopener');
+      submit.disabled=true;submit.textContent='WhatsApp opened';
+    });
+    messages.appendChild(card);messages.scrollTop=messages.scrollHeight;updateScrollDown();name.focus();
+  }
+
+  function recommendPlan(question){
+    const q=clean(question);
+    const shop=/\b(shop|store|sell|selling|products|product catalogue|cart|checkout|online orders|inventory|ecommerce|e commerce)\b/.test(q);
+    const school=/\b(school|academy|education|educational|students|student|courses|course|admission|learning|cbt|exam|examination|training|tutor)\b/.test(q);
+    const portfolio=/\b(portfolio|personal brand|resume|cv|consultant|freelancer|professional profile|showcase|artist|photographer)\b/.test(q);
+    if([shop,school,portfolio].filter(Boolean).length!==1)return null;
+    if(shop)return {key:'ecommerce',label:'E-commerce Website',price:'from $1,600',reason:'You need product listings, a shopping cart, checkout and order handling.'};
+    if(school)return {key:'educational',label:'Educational Website',price:'from $1,200',reason:'Your project needs programme or course information, enquiries and education-focused pages.'};
+    return {key:'portfolio',label:'Portfolio Website',price:'from $700',reason:'A portfolio is suited to presenting your work, services and contact information.'};
+  }
   function linkActions(question) {
     const encoded = encodeURIComponent('I am visiting Ojo David Oluwadarasimi portfolio. Help me research this question with current information, and clearly separate verified facts from assumptions: ' + question);
     const waText = encodeURIComponent('Hello Ojo, I was speaking with DAVID AI on your portfolio. I would like to ask you about: ' + question);
@@ -591,6 +642,17 @@
         await typeMessage(greetingAnswer,{speak:false,thinkingNode:thinking});
         return;
       }
+      const planRecommendation=recommendPlan(question);
+      if(planRecommendation){
+        const answer='Based on what you described, I recommend the **'+planRecommendation.label+'** ('+planRecommendation.price+'). '+planRecommendation.reason+'\n\nThis is a starting price. The final scope and any additional features can be agreed before payment.';
+        await typeMessage(answer,{speak:false,thinkingNode:thinking});
+        addActions([{label:'View plan and payment',url:'checkout.html?plan='+planRecommendation.key,internal:true},{label:'Tell Ojo about the project',url:'start.html?plan='+planRecommendation.key,internal:true},{label:'Leave a message',kind:'lead'}]);
+        return;
+      }
+      if(/\b(leave (a )?message|send (ojo )?a message|hire (ojo|him)|contact (ojo|him)|talk to ojo directly|speak to ojo directly)\b/i.test(question)){
+        await typeMessage('I can pass your details and a summary of this conversation to Ojo. Fill in the short contact card below and continue to WhatsApp.',{speak:false,thinkingNode:thinking});
+        showLeadCapture();return;
+      }
       // Route normal conversation through DAVID Chat. Studio is reserved
       // for attachments, image generation, project structures and prototypes.
       const wantsImage = /\b(generate|create|design|draw|make|edit|transform|modify|redesign)\b[\s\S]{0,120}\b(image|picture|illustration|poster|logo|artwork|visual|graphic|banner|thumbnail)\b/i.test(question)
@@ -621,6 +683,7 @@
       await typeMessage(finalAnswer,{speak:true,thinkingNode:thinking});
       queueLearning(question,finalAnswer);
       if(Array.isArray(data.sources)&&data.sources.length)addActions(data.sources.map(item=>({label:String(item.title||'Open source').slice(0,42),url:item.url})));
+      addActions([{label:'Talk to Ojo directly',url:handoffUrl()},{label:'Leave a message',kind:'lead'}]);
       return;
     }catch(error){
       console.error('DAVID request failed (private browser diagnostics):',error);await typeMessage('I’m sorry, I couldn’t complete that just now. Please try again in a moment.',{thinkingNode:thinking});
