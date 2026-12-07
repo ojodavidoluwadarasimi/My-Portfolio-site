@@ -1,0 +1,34 @@
+/* DAVID AI: "Leave a message" form. Layout and styling only, no logic changes.
+   Load this AFTER css/davis.css. */
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form):not([hidden]){
+  display:flex;flex-direction:column;align-items:stretch;gap:12px;
+  position:static;float:none;width:auto;max-width:none;box-sizing:border-box;
+  margin:14px 16px;padding:20px 18px;
+  background:#0F1714;border:1px solid rgba(0,230,118,.28);border-radius:18px;
+  color:#EAF2EE;font-family:inherit;text-align:left;
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) :is(h1,h2,h3,h4,h5,h6){
+  margin:0;font-size:1.15rem;font-weight:650;line-height:1.25;letter-spacing:-.01em;color:#EAF2EE;
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) p{
+  margin:0;font-size:.9rem;line-height:1.5;color:#8A9A93;
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) :is(input,textarea){
+  display:block;position:static;float:none;width:100%;max-width:100%;box-sizing:border-box;margin:0;
+  padding:13px 14px;background:#0A110F;color:#EAF2EE;
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;outline:0;
+  font:inherit;font-size:16px;line-height:1.4;appearance:none;-webkit-appearance:none;
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) textarea{
+  min-height:104px;resize:none;
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) :is(input,textarea)::placeholder{color:#5E6D66}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) :is(input,textarea):focus{
+  border-color:#00E676;box-shadow:0 0 0 3px rgba(0,230,118,.15);
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) :is(button,[type=submit]){
+  display:block;width:100%;box-sizing:border-box;margin:4px 0 0;padding:15px;
+  background:#00E676;color:#04170C;border:0;border-radius:12px;
+  font:inherit;font-size:1rem;font-weight:700;text-align:center;cursor:pointer;
+}
+#david-ai-panel :is(form,div,section,fieldset):has(> textarea):not(.david-ai-form) :is(button,[type=submit]):active{filter:brightness(.92)}
