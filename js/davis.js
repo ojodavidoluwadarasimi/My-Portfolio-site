@@ -384,8 +384,15 @@
       // survive refreshes without ever loading another visitor's messages.
       const savedId=localStorage.getItem('david-ai-conversation-id');
       if(savedId){
-        const convo=await davidSupabase.from('david_conversations').select('id').eq('id',savedId).eq('owner_id',davidVisitorId).maybeSingle();
+        const convo=await davidSupabase.from('david_conversations').select('id,created_at').eq('id',savedId).eq('owner_id',davidVisitorId).maybeSingle();
         if(!convo.error&&convo.data){
+          const createdDay=new Date(convo.data.created_at).toLocaleDateString();
+          const today=new Date().toLocaleDateString();
+          if(createdDay!==today){
+            // Start a clean daily chat without deleting yesterday's database history.
+            localStorage.removeItem('david-ai-conversation-id');
+            davidConversationId=null;
+          } else {
           const prior=await davidSupabase.from('david_messages').select('role,content,created_at').eq('conversation_id',savedId).eq('owner_id',davidVisitorId).order('created_at',{ascending:true}).limit(80);
           if(!prior.error&&prior.data?.length){
             davidConversationId=savedId;
@@ -397,6 +404,7 @@
             });
             messages.scrollTop=messages.scrollHeight;
           } else { localStorage.removeItem('david-ai-conversation-id'); }
+          }
         } else { localStorage.removeItem('david-ai-conversation-id'); }
       }
       setStatus('READY');
@@ -477,19 +485,40 @@
 
   function showLeadCapture(){
     const card=document.createElement('section');card.className='david-ai-lead-card';
-    const heading=document.createElement('strong');heading.textContent='Leave Ojo a message';card.appendChild(heading);
-    const note=document.createElement('p');note.textContent='Add your details and a short note. WhatsApp will open with your conversation summary ready to send.';card.appendChild(note);
-    const name=document.createElement('input');name.type='text';name.placeholder='Your name';name.autocomplete='name';name.maxLength=100;
-    const contact=document.createElement('input');contact.type='text';contact.placeholder='WhatsApp number or email';contact.autocomplete='email';contact.maxLength=160;
-    const details=document.createElement('textarea');details.placeholder='What would you like Ojo to help with?';details.rows=3;details.maxLength=1200;
-    const submit=document.createElement('button');submit.type='button';submit.textContent='Continue to WhatsApp';
-    const error=document.createElement('small');error.setAttribute('role','alert');
+    const heading=document.createElement('h3');heading.textContent='Leave Ojo a message';
+    const note=document.createElement('p');note.textContent='Add your details and a short note. Choose how you would like to send it.';
+    const name=document.createElement('input');name.type='text';name.placeholder='Your name';name.autocomplete='name';name.maxLength=100;name.required=true;
+    const contact=document.createElement('input');contact.type='text';contact.placeholder='WhatsApp number or email';contact.autocomplete='email';contact.maxLength=160;contact.required=true;
+    const details=document.createElement('textarea');details.placeholder='What would you like Ojo to help with?';details.rows=4;details.maxLength=1200;
+    const actions=document.createElement('div');actions.className='david-ai-lead-actions';
+    const whatsapp=document.createElement('button');whatsapp.type='button';whatsapp.className='david-ai-lead-primary';whatsapp.textContent='Send via WhatsApp';
+    const email=document.createElement('button');email.type='button';email.className='david-ai-lead-secondary';email.textContent='Send via Email';
+    const error=document.createElement('small');error.className='david-ai-lead-error';error.setAttribute('role','alert');error.setAttribute('aria-live','polite');
     [name,contact,details].forEach(el=>{el.className='david-ai-lead-field';card.appendChild(el);});
-    card.append(submit,error);submit.addEventListener('click',()=>{
-      if(!name.value.trim()||!contact.value.trim()){error.textContent='Please add your name and a contact detail.';return;}
-      const body='Hello Ojo, I would like to discuss a project.\nName: '+name.value.trim()+'\nContact: '+contact.value.trim()+'\nRequest: '+(details.value.trim()||'Please follow up with me.')+'\n\nConversation summary:\n'+history.slice(-8).map(m=>(m.role==='user'?'Visitor: ':'DAVID: ')+m.content).join('\n').slice(0,1800);
-      window.open(WHATSAPP+'?text='+encodeURIComponent(body),'_blank','noopener');
-      submit.disabled=true;submit.textContent='WhatsApp opened';
+    actions.append(whatsapp,email);card.append(heading,note);
+    // Keep the visual order from the reference: heading, explanation, fields, actions.
+    card.insertBefore(heading,card.firstChild);card.insertBefore(note,heading.nextSibling);
+    card.append(actions,error);
+    function getLead(){
+      const visitorName=name.value.trim(),visitorContact=contact.value.trim(),request=details.value.trim();
+      if(!visitorName||!visitorContact){error.textContent='Please add your name and a contact detail.';return null;}
+      error.textContent='';
+      return {visitorName,visitorContact,request:request||'I would like to discuss a project.'};
+    }
+    function leadMessage(lead){
+      return 'Hello Ojo, I would like to discuss a project.\n\nName: '+lead.visitorName+'\nContact: '+lead.visitorContact+'\nRequest: '+lead.request;
+    }
+    whatsapp.addEventListener('click',()=>{
+      const lead=getLead();if(!lead)return;
+      const url=WHATSAPP+'?text='+encodeURIComponent(leadMessage(lead));
+      window.open(url,'_blank','noopener,noreferrer');
+      whatsapp.textContent='WhatsApp opened';
+    });
+    email.addEventListener('click',()=>{
+      const lead=getLead();if(!lead)return;
+      const subject='New project enquiry from '+lead.visitorName;
+      const body=leadMessage(lead);
+      window.location.href='mailto:ojodavidoluwadarasimi100@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
     });
     messages.appendChild(card);messages.scrollTop=messages.scrollHeight;updateScrollDown();name.focus();
   }
