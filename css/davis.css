@@ -186,3 +186,33 @@ html.david-ai-fullscreen-open{overflow:hidden}
 .david-ai-msg.bot li{margin:0 0 7px;line-height:1.65;padding-left:2px}
 .david-ai-msg.bot li::marker{color:var(--acc)}
 .david-ai-msg.bot code{padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.08);font-size:.92em}
+
+
+/* Professional lead capture card */
+#david-ai-panel .david-ai-lead-card{
+  align-self:stretch;width:100%;max-width:100%;display:grid;gap:12px;
+  margin:12px 0;padding:20px;border:1px solid var(--line-2);border-radius:20px;
+  background:linear-gradient(145deg,var(--bg-2),var(--bg));color:var(--text);
+  box-shadow:0 14px 36px rgba(0,0,0,.14);font-family:var(--body)
+}
+#david-ai-panel .david-ai-lead-card h3{font-size:18px;line-height:1.3;font-weight:700;color:var(--text)}
+#david-ai-panel .david-ai-lead-card>p{font-size:13px;line-height:1.7;color:var(--mute)}
+#david-ai-panel .david-ai-lead-field{
+  display:block;width:100%;min-width:0;min-height:52px;padding:14px 15px;
+  border:1px solid var(--line-2);border-radius:15px;background:var(--bg);
+  color:var(--text);font:13px/1.5 var(--body);outline:none;box-sizing:border-box
+}
+#david-ai-panel .david-ai-lead-field::placeholder{color:var(--mute);opacity:1}
+#david-ai-panel .david-ai-lead-field:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+#david-ai-panel textarea.david-ai-lead-field{min-height:140px;resize:vertical}
+#david-ai-panel .david-ai-lead-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:2px}
+#david-ai-panel .david-ai-lead-actions button{
+  width:100%;min-height:54px;padding:13px 16px;border-radius:14px;
+  font:650 13px var(--body);transition:transform .2s,background .2s,border-color .2s
+}
+#david-ai-panel .david-ai-lead-primary{background:var(--acc);color:#04170C;border:1px solid var(--acc)}
+#david-ai-panel .david-ai-lead-primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+#david-ai-panel .david-ai-lead-secondary{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+#david-ai-panel .david-ai-lead-secondary:hover{background:var(--acc-soft)}
+#david-ai-panel .david-ai-lead-error{min-height:1.3em;color:#ff8d8d;font-size:11px;line-height:1.5}
+@media(min-width:420px){#david-ai-panel .david-ai-lead-actions{grid-template-columns:1fr 1fr}}
