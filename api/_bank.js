@@ -1,7 +1,7 @@
 /* Shared logic. Account details live ONLY in the BANK_DETAILS environment
    variable on the host, never in this repo. Returns one currency per request. */
 var CURRENCIES = ['USD', 'EUR', 'GBP', 'NGN'];
-var PLANS = ['portfolio', 'educational', 'ecommerce'];
+var PLANS = ['portfolio', 'educational', 'ecommerce', 'support'];
 var H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
 
 function sameSite(origin, host) {
