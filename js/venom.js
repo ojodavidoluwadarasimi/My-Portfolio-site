@@ -7,8 +7,9 @@
    Add once, after js/magnetic.js:  <script src="js/venom.js" defer></script> */
 (function(){
 'use strict';
+var hero=document.querySelector('.hero');
 var btn=document.querySelector('.hero .actions .btn.p');
-if(!btn)return;
+if(!btn||!hero)return;
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var NS='http://www.w3.org/2000/svg',M=44;
 var uid='vn'+Math.random().toString(36).slice(2,7);
@@ -16,15 +17,15 @@ var uid='vn'+Math.random().toString(36).slice(2,7);
 /* ---------- styles ---------- */
 var st=document.createElement('style');
 st.textContent=
-'.venom-on{background:transparent!important;border-color:transparent!important;color:#EAF2EE!important;isolation:isolate;position:relative;overflow:visible}'+
+'.venom-on{background:transparent!important;border-color:transparent!important;color:#F3F4F4!important;isolation:isolate;position:relative;overflow:visible}'+
 '.venom-on:hover{background:transparent!important;color:#fff!important}'+
-'.venom-on svg.vn-ico{color:#00E676}'+
+'.venom-on svg.vn-ico{color:#E8ECEE}'+
 '.venom-on svg.vn-svg,.venom-on:hover svg.vn-svg{transform:none!important;transition:none!important;max-width:none!important}'+
-'.vn-svg{position:absolute;pointer-events:none;z-index:-1;overflow:visible;filter:drop-shadow(0 0 12px rgba(0,230,118,.38))}'+
-'.vn-shot{position:fixed;left:0;top:0;pointer-events:none;z-index:9;overflow:visible;display:none;filter:drop-shadow(0 0 8px rgba(0,230,118,.35))}'+
-'.vn-rim{fill:var(--acc,#00E676)}.vn-body{fill:#050807}'+
-'.vn-prim{fill:var(--acc,#00E676);stroke:var(--acc,#00E676);stroke-width:5;stroke-linejoin:round}.vn-pbody{fill:#050807;stroke:none}'+
-'.vn-gloss{fill:none;stroke:#B8FFD9;stroke-linecap:round;stroke-linejoin:round;opacity:.3}';
+'.vn-svg{position:absolute;pointer-events:none;z-index:-1;overflow:visible;filter:drop-shadow(0 5px 7px rgba(0,0,0,.65))}'+
+'.vn-shot{position:fixed;left:0;top:0;pointer-events:none;z-index:9;overflow:visible;display:none;filter:drop-shadow(0 0 7px rgba(0,0,0,.72))}'+
+'.vn-rim{fill:#17191a}.vn-body{fill:#030404}'+
+'.vn-prim{fill:#090a0b;stroke:#25282a;stroke-width:4;stroke-linejoin:round}.vn-pbody{fill:#020303;stroke:none}'+
+'.vn-gloss{fill:none;stroke:#73797c;stroke-linecap:round;stroke-linejoin:round;opacity:.2}';
 document.head.appendChild(st);
 btn.classList.add('venom-on');
 var ico=btn.querySelector('svg');if(ico)ico.classList.add('vn-ico');
@@ -98,7 +99,7 @@ function centre(a,b,off){var o='',k,p,q,dx,dy,d;
 var aim=null,aimUntil=0,pulse=0,wander=Math.random()*6.28;
 var sp=0,lastAim={x:0,y:0},hitDone=false,hit=0,lastT=0,snap=0,wasTgt=false,fell={x:0,y:0,vy:0,age:9};
 var fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
-function setAim(x,y,ttl){aim={x:x,y:y};aimUntil=performance.now()+(ttl||LIVE)}
+function setAim(x,y,ttl){var hr=hero.getBoundingClientRect();if(x<hr.left||x>hr.right||y<hr.top||y>hr.bottom){aimUntil=0;return}aim={x:x,y:y};aimUntil=performance.now()+(ttl||LIVE)}
 addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.pointerType==='pen')setAim(e.clientX,e.clientY,4000)},{passive:true});
 addEventListener('scroll',function(){if(aim&&fine)aimUntil=performance.now()+4000},{passive:true});
 document.addEventListener('pointerleave',function(){aimUntil=0});
@@ -208,8 +209,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(size);
 addEventListener('resize',size);
 size();frame(performance.now());
 if(!reduce){
-  if('IntersectionObserver' in window){new IntersectionObserver(function(en){run=en[0].isIntersecting;go()},{threshold:0}).observe(btn)}else run=true;
+  if('IntersectionObserver' in window){new IntersectionObserver(function(en){run=en[0].isIntersecting;go()},{threshold:0}).observe(hero)}else run=true;
   document.addEventListener('visibilitychange',function(){vis=!document.hidden;go()});
-  run=true;go();
+  go();
 }
 })();
