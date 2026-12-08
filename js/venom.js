@@ -19,13 +19,14 @@ var st=document.createElement('style');
 st.textContent=
 '.venom-on{background:transparent!important;border-color:transparent!important;color:#F3F4F4!important;isolation:isolate;position:relative;overflow:visible}'+
 '.venom-on:hover{background:transparent!important;color:#fff!important}'+
-'.venom-on svg.vn-ico{color:#E8ECEE}'+
+'.venom-on svg.vn-ico{color:#e8f7ee}'+
+'.venom-on .vn-label{position:relative;z-index:2;display:inline-flex;align-items:center;gap:inherit}'+
 '.venom-on svg.vn-svg,.venom-on:hover svg.vn-svg{transform:none!important;transition:none!important;max-width:none!important}'+
-'.vn-svg{position:absolute;pointer-events:none;z-index:-1;overflow:visible;filter:drop-shadow(0 5px 7px rgba(0,0,0,.65))}'+
+'.vn-svg{position:absolute;pointer-events:none;z-index:0;overflow:visible;filter:drop-shadow(0 5px 7px rgba(0,0,0,.65))}'+
 '.vn-shot{position:fixed;left:0;top:0;pointer-events:none;z-index:9;overflow:visible;display:none;filter:drop-shadow(0 0 7px rgba(0,0,0,.72))}'+
-'.vn-rim{fill:#17191a}.vn-body{fill:#030404}'+
-'.vn-prim{fill:#090a0b;stroke:#25282a;stroke-width:4;stroke-linejoin:round}.vn-pbody{fill:#020303;stroke:none}'+
-'.vn-gloss{fill:none;stroke:#73797c;stroke-linecap:round;stroke-linejoin:round;opacity:.2}';
+'.vn-rim{fill:#00e676}.vn-body{fill:#030706}'+
+'.vn-prim{fill:#06100b;stroke:#00e676;stroke-opacity:.72;stroke-width:3.2;stroke-linejoin:round}.vn-pbody{fill:#020504;stroke:none}'+
+'.vn-gloss{fill:none;stroke:#a9ffd0;stroke-linecap:round;stroke-linejoin:round;opacity:.48}';
 document.head.appendChild(st);
 btn.classList.add('venom-on');
 var ico=btn.querySelector('svg');if(ico)ico.classList.add('vn-ico');
@@ -33,6 +34,9 @@ var ico=btn.querySelector('svg');if(ico)ico.classList.add('vn-ico');
 /* ---------- the button body (goo layer inside the button) ---------- */
 var svg=document.createElementNS(NS,'svg');svg.setAttribute('class','vn-svg');svg.setAttribute('aria-hidden','true');
 btn.insertBefore(svg,btn.firstChild);
+var label=document.createElement('span');label.className='vn-label';
+while(btn.childNodes.length>1){var node=btn.childNodes[1];label.appendChild(node)}
+btn.appendChild(label);
 function mk(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e}
 var defs=mk('defs',{});
 ['r','b'].forEach(function(n){
