@@ -64,8 +64,17 @@ if(fine){
   },{passive:true});
   document.addEventListener('pointerleave',function(){items.forEach(function(it){it.tx=it.ty=0;it.ts=1});wake()});
   items.forEach(function(it){
-    it.el.addEventListener('pointerdown',function(){it.ts=.95;wake()});
-    it.el.addEventListener('pointerup',function(){it.ts=1.06;wake()});
+    it.el.addEventListener('pointerdown',function(){
+      /* Liquid-glass CTA physically presses inward; the existing glass styling stays untouched. */
+      it.ts=it.el.classList.contains('g')?.93:.95;
+      wake();
+    });
+    it.el.addEventListener('pointerup',function(){
+      it.ts=it.el.classList.contains('g')?1:1.06;
+      wake();
+    });
+    it.el.addEventListener('pointercancel',function(){it.ts=1;wake()});
+    it.el.addEventListener('blur',function(){it.ts=1;wake()});
   });
 }else{
   /* Phones: no cursor, so the finger is the magnet. While you touch or drag a finger near a
