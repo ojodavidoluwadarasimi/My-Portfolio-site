@@ -21,7 +21,7 @@ document.head.appendChild(style);
 btn.classList.add('venom-on');
 var svg=document.createElementNS(NS,'svg');
 svg.setAttribute('class','vn-filaments');svg.setAttribute('aria-hidden','true');
-svg.setAttribute('viewBox='+'0 0 '+innerWidth+' '+innerHeight);
+svg.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);
 document.body.appendChild(svg);
 var strands=[];
 var count=7;
@@ -35,7 +35,9 @@ for(var i=0;i<count;i++){
 var point=null,active=false,raf=0,last=0,progress=0;
 function setPoint(x,y){var h=hero.getBoundingClientRect();if(x<h.left||x>h.right||y<h.top||y>h.bottom){active=false;point=null;return}point={x:x,y:y};active=true;wake()}
 function wake(){if(!reduce&&!raf)raf=requestAnimationFrame(tick)}
+hero.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'||e.pointerType==='pen')setPoint(e.clientX,e.clientY)},{passive:true});
 hero.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.pointerType==='pen')setPoint(e.clientX,e.clientY)},{passive:true});
+hero.addEventListener('pointerup',function(){active=false;point=null;wake()},{passive:true});
 hero.addEventListener('pointerleave',function(){active=false;point=null;wake()},{passive:true});
 hero.addEventListener('touchstart',function(e){var t=e.touches[0];if(t)setPoint(t.clientX,t.clientY)},{passive:true});
 hero.addEventListener('touchmove',function(e){var t=e.touches[0];if(t)setPoint(t.clientX,t.clientY)},{passive:true});
