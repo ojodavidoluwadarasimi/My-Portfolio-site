@@ -1,0 +1,65 @@
+/* Support the Journey (buy-me-a-coffee) page. Self-contained; uses the site's
+   existing CSS variables from css/style.css (--bg, --acc, --text, --mute, etc). */
+body.support-page{min-height:100vh}
+.sup-head{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(18px,4vw,48px);position:relative;z-index:2}
+.sup-head .back{color:var(--mute);font-size:.95rem}
+.sup-head .back:hover{color:var(--acc)}
+.theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;color:var(--text);position:relative}
+.theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;position:absolute;transition:opacity .25s}
+.theme .moon{opacity:0}
+html[data-theme="light"] .theme .sun{opacity:0}
+html[data-theme="light"] .theme .moon{opacity:1}
+
+.sup-wrap{max-width:640px;margin:0 auto;padding:10px 20px 90px;position:relative;z-index:2}
+.sup-hero{text-align:center;padding:30px 0 10px}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.18em;color:var(--acc)}
+.sup-hero h1{font-family:var(--display);font-size:clamp(2.2rem,6vw,3rem);margin-top:10px}
+.lede{color:var(--mute);margin-top:14px;font-size:1.05rem;line-height:1.6}
+
+.sup-card{margin-top:28px;padding:28px clamp(20px,4vw,34px);border:1px solid var(--line-2);border-radius:18px;background:rgba(255,255,255,.02)}
+.sup-card h2{font-family:var(--display);font-size:1.4rem}
+.hint{color:var(--mute);margin-top:6px}
+
+.cups{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}
+.cups button{padding:14px 6px;border:1px solid var(--line-2);border-radius:12px;font-size:1rem;color:var(--text);background:transparent}
+.cups button.on,.cups button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+
+.custom{display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.custom button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);font-size:1.3rem;color:var(--text)}
+.custom input{width:72px;text-align:center;padding:10px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg-2);color:var(--text);font:inherit;font-size:1.05rem}
+.custom .total{font-family:var(--mono);color:var(--acc);font-size:1.05rem;margin-left:auto}
+
+.btn.wide{width:100%;justify-content:center;margin-top:22px}
+
+.pay-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.back-link{color:var(--mute);font-size:.9rem}
+.back-link:hover{color:var(--acc)}
+.sum{font-family:var(--mono);color:var(--acc);margin-top:10px}
+.loc-note{color:var(--mute);font-size:.85rem;margin-top:8px}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 20px}
+.tabs button{padding:10px 18px;border:1px solid var(--line-2);border-radius:999px;font-size:.88rem;color:var(--text)}
+.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#04170C}
+.pane[hidden]{display:none}
+.pane .amt{font-family:var(--display);font-size:1.5rem;margin:4px 0 16px}
+.pane .rate{font-family:var(--mono);font-size:.78rem;color:var(--mute);font-weight:400;vertical-align:middle}
+
+.cur{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.cur button{padding:9px 18px;border:1px solid var(--line-2);border-radius:999px;font-size:.85rem;color:var(--text)}
+.cur button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.cur button .tag{font-family:var(--mono);font-size:.65rem;color:var(--acc);margin-left:6px;letter-spacing:.08em}
+
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+.wallets{list-style:none;display:grid;gap:12px;margin:8px 0 18px}
+.wallets li{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+.wallets b{font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);font-weight:400}
+.wallets code{font-family:var(--mono);font-size:.82rem;word-break:break-all;color:var(--text)}
+.wallets .row2{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wallets .copy{padding:8px 16px;border:1px solid var(--line-2);border-radius:999px;font-size:.8rem;color:var(--text);flex:none}
+.wallets .copy:hover{border-color:var(--acc);color:var(--acc)}
+.plan-note{color:var(--mute);font-size:.85rem;max-width:60ch}
+
+.thanks{text-align:center;color:var(--mute);margin-top:36px;font-size:.95rem}
+
+@media (max-width:560px){.cups{grid-template-columns:repeat(2,1fr)}}
