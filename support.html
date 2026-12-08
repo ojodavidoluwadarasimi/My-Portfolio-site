@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support the Journey — Ojo David Oluwadarasimi</title>
+<meta name="description" content="Buy Ojo a coffee. A small way to support the projects and learning.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/identity.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/support.css">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
+</head>
+<body class="support-page">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+
+<header class="sup-head">
+  <a class="back" href="index.html">&larr; Back to portfolio</a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Toggle light and dark mode">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+  </button>
+</header>
+
+<main class="sup-wrap">
+  <section class="sup-hero">
+    <p class="eyebrow">SUPPORT THE JOURNEY</p>
+    <h1>Buy me a coffee.</h1>
+    <p class="lede">If something I built, wrote or shared helped you, you can support the work with a coffee. Every one goes straight toward the hours behind these projects.</p>
+  </section>
+
+  <section class="sup-card" id="pick">
+    <h2>How many coffees?</h2>
+    <p class="hint">Each coffee is <b>$5</b>.</p>
+    <div class="cups" id="cups" role="group" aria-label="Number of coffees">
+      <button type="button" data-n="1">☕ ×1</button>
+      <button type="button" data-n="3" class="on">☕ ×3</button>
+      <button type="button" data-n="5">☕ ×5</button>
+      <button type="button" data-n="10">☕ ×10</button>
+    </div>
+    <div class="custom">
+      <button type="button" id="dec" aria-label="Decrease">&minus;</button>
+      <input type="number" id="qty" min="1" max="200" value="3" inputmode="numeric" aria-label="Number of coffees">
+      <button type="button" id="inc" aria-label="Increase">+</button>
+      <span class="total" id="total">= $15</span>
+    </div>
+    <button type="button" class="btn p wide" id="proceed">Proceed to pay <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+  </section>
+
+  <section class="sup-card" id="pay" hidden>
+    <div class="pay-head">
+      <h2>Complete your support</h2>
+      <button type="button" class="back-link" id="backPick">&larr; Change coffees</button>
+    </div>
+    <p class="sum" id="sum">3 coffees · $15</p>
+    <p class="loc-note" id="locNote">Detecting your location to show the easiest option for you&hellip;</p>
+
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" aria-selected="true" data-tab="bank">Bank transfer</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="crypto">Crypto</button>
+    </div>
+
+    <div class="pane" id="pane-bank">
+      <div class="cur" id="cur" role="group" aria-label="Currency"></div>
+      <p class="amt" id="bankAmt">$15.00 <span class="rate" id="bankRate"></span></p>
+      <button type="button" class="btn g" id="showBank">Show bank details</button>
+      <div class="hp"><label>Leave this empty<input type="text" name="website" id="hp" autocomplete="off" tabindex="-1"></label></div>
+      <ul class="wallets" id="bankFields" hidden></ul>
+      <p class="plan-note" id="recNote"></p>
+    </div>
+
+    <div class="pane" id="pane-crypto" hidden>
+      <p class="amt">$15.00 <span class="rate">in USDT or USDC</span></p>
+      <ul class="wallets">
+        <li><b>USDT · TRC20</b><div class="row2"><code>TBVAFKNphDgT1hv5i8AtFPnov9EDh2hhRc</code><button type="button" class="copy" data-copy="TBVAFKNphDgT1hv5i8AtFPnov9EDh2hhRc">Copy</button></div></li>
+        <li><b>USDT / USDC · BEP20 (BNB Smart Chain)</b><div class="row2"><code>0x33b9cf55eB2F3C97D27b86AbF22F41C6642998ff</code><button type="button" class="copy" data-copy="0x33b9cf55eB2F3C97D27b86AbF22F41C6642998ff">Copy</button></div></li>
+        <li><b>USDC · Solana</b><div class="row2"><code>6PFyuy2e7wCzMp4dyfpSqiL7E7ei3jZvKp9SF7rcJEZX</code><button type="button" class="copy" data-copy="6PFyuy2e7wCzMp4dyfpSqiL7E7ei3jZvKp9SF7rcJEZX">Copy</button></div></li>
+      </ul>
+      <p class="plan-note">Double check the network before sending. Sending on the wrong network can lose the funds.</p>
+    </div>
+
+    <a class="btn p wide" id="waConfirm" href="#" target="_blank" rel="noopener noreferrer">I've sent it &mdash; let Ojo know</a>
+  </section>
+
+  <p class="thanks">Thank you, truly. &mdash; Ojo David</p>
+</main>
+
+<script src="js/bg.js" defer></script>
+<script src="js/theme.js" defer></script>
+<script src="js/support.js" defer></script>
+</body>
+</html>
