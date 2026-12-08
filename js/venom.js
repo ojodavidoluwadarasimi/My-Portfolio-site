@@ -14,8 +14,8 @@ style.textContent=
 '.hero .actions .btn.p.venom-on:after{content:"";position:absolute;left:18%;right:18%;bottom:-2px;height:2px;border-radius:50%;background:rgba(0,230,118,.65);filter:blur(3px);pointer-events:none}'+
 '.hero .actions .btn.p.venom-on>*{position:relative;z-index:2}'+
 '.vn-filaments{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2;overflow:visible}'+
-'.vn-filament{fill:#030504;stroke:#171c19;stroke-width:.55;stroke-linejoin:round}'+
-'.vn-filament-hi{fill:none;stroke:rgba(190,255,218,.46);stroke-width:.65;stroke-linecap:round}'+
+'.vn-filament{fill:#010302;stroke:#080d09;stroke-width:.9;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}'+
+'.vn-filament-hi{fill:none;stroke:rgba(72,103,82,.34);stroke-width:.72;stroke-linecap:round}'+
 '.hero .actions .btn.p.venom-on svg:not(.vn-filaments){color:#c4ffda!important}';
 document.head.appendChild(style);
 btn.classList.add('venom-on');
@@ -73,14 +73,14 @@ function tick(now){
   if(!edge||visible<.01){s.body.setAttribute('d','');s.hi.setAttribute('d','');return}
   var ux=(target.x-edge.x)/(distance||1),uy=(target.y-edge.y)/(distance||1);
   var px=-uy,py=ux;
-  var spread=s.offset*3.1;
+  var spread=s.offset*2.45;
   var start={x:edge.x+px*spread,y:edge.y+py*spread};
   var end={x:edge.x+(target.x-edge.x)*visible+px*spread*.22,y:edge.y+(target.y-edge.y)*visible+py*spread*.22};
-  var curve=s.offset*2.3+Math.sin(now*.004+i)*1.1;
-  var base=(2.6+(i%3)*.48)*visible,tip=.35*visible;
+  var curve=s.offset*1.45+Math.sin(now*.003+i)*.45;
+  var base=(5.2+(i%3)*.62)*visible,tip=.58*visible;
   s.body.setAttribute('d',taperedPath(start,end,curve,base,tip));
-  var hx=start.x+ux*4+px*spread*.1,hy=start.y+uy*4+py*spread*.1;
-  var ex=end.x-ux*4,ey=end.y-uy*4;
+  var hx=start.x+ux*7+px*spread*.1,hy=start.y+uy*7+py*spread*.1;
+  var ex=end.x-ux*7,ey=end.y-uy*7;
   s.hi.setAttribute('d','M'+hx+' '+hy+' Q'+(hx+(ex-hx)*.52+px*curve*.3)+' '+(hy+(ey-hy)*.52+py*curve*.3)+' '+ex+' '+ey);
  });
  if(progress>.008||wanted){raf=requestAnimationFrame(tick)}else{raf=0;last=0}
