@@ -9,6 +9,8 @@ var btns=[].slice.call(document.querySelectorAll('.hero .actions .btn'));
 if(!btns.length)return;
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+var hero=document.querySelector('.hero');
+function inHero(x,y){if(!hero)return false;var r=hero.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;}
 
 var FIELD=80;      /* px around the button where the pull starts */
 var MAXX=20,MAXY=13; /* furthest the button can lean, in px */
@@ -45,6 +47,7 @@ if(reduce)return;
 
 if(fine){
   addEventListener('pointermove',function(e){
+    if(!inHero(e.clientX,e.clientY)){items.forEach(function(it){it.tx=it.ty=0;it.ts=1});wake();return}
     items.forEach(function(it){
       var r=it.el.getBoundingClientRect();
       /* undo our own offset so the field stays put while the button moves */
@@ -69,6 +72,7 @@ if(fine){
      button it leans toward you, and when nobody is touching it floats gently on its own. */
   var fingerDown=false;
   function pull(x,y){
+    if(!inHero(x,y)){items.forEach(function(it){it.tx=it.ty=0;it.ts=1});wake();return}
     items.forEach(function(it){
       var r=it.el.getBoundingClientRect();
       var cx=r.left+r.width/2-it.x,cy=r.top+r.height/2-it.y;
