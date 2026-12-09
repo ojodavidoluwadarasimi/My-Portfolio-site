@@ -69,6 +69,24 @@ tabs.addEventListener('click',function(e){
   var bank=b.dataset.tab==='bank';paneBank.hidden=!bank;paneCrypto.hidden=bank;
 });
 
+function normalizeFields(f){
+  /* Accepts whatever shape BANK_DETAILS[currency] turns out to be: a flat
+     alternating array ["Account name","Jane Doe","Account number","123"],
+     an array of [label,value] pairs, or a plain {label:value} object. */
+  var out=[];
+  if(!f)return out;
+  if(Array.isArray(f)){
+    if(f.length&&Array.isArray(f[0])){
+      f.forEach(function(pair){out.push([String(pair[0]),String(pair[1])])});
+    }else{
+      for(var i=0;i<f.length;i+=2)out.push([String(f[i]),String(f[i+1]==null?'':f[i+1])]);
+    }
+  }else if(typeof f==='object'){
+    Object.keys(f).forEach(function(k){out.push([k.replace(/_/g,' '),String(f[k])])});
+  }
+  return out;
+}
+
 showBank.addEventListener('click',function(){
   if(hp.value){return} /* honeypot: a real visitor never fills this */
   showBank.disabled=true;showBank.textContent='Loading…';
@@ -76,9 +94,9 @@ showBank.addEventListener('click',function(){
     .then(function(r){if(!r.ok)throw 0;return r.json()})
     .then(function(data){
       bankFields.innerHTML='';
-      Object.keys(data).forEach(function(k){
+      normalizeFields(data&&data.fields).forEach(function(pair){
         var li=document.createElement('li');
-        li.innerHTML='<b>'+k.replace(/_/g,' ')+'</b><div class="row2"><code>'+String(data[k])+'</code><button type="button" class="copy" data-copy="'+String(data[k]).replace(/"/g,'&quot;')+'">Copy</button></div>';
+        li.innerHTML='<b>'+pair[0]+'</b><div class="row2"><code>'+pair[1]+'</code><button type="button" class="copy" data-copy="'+pair[1].replace(/"/g,'&quot;')+'">Copy</button></div>';
         bankFields.appendChild(li);
       });
       bankFields.hidden=false;showBank.textContent='Show bank details';showBank.disabled=false;
